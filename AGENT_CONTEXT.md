@@ -249,6 +249,7 @@ resources/
 - System administration
 - Technical support
 - User account management
+- Recover student/applicant accounts from Admin Settings using the CIT role or an active `cit` capability
 
 **Cannot:**
 - Modify academic data
@@ -757,6 +758,7 @@ The university operates under the following mandatory academic standing and degr
 
 ### Admin Routes (admin.php) — middleware: auth, role:admin
 - `/admin/dashboard` - Admin dashboard
+- `/admin/settings#student-recovery` - Student/applicant account recovery for Admin and CIT users (`cit` role or capability)
 - `/admin/manage-capabilities` - Assign/revoke multi-role staff capabilities
 - `/admin/course-allocations` - Allocate department courses to lecturers
 

@@ -251,13 +251,8 @@ class Settings extends Component
 
     public function findStudent(): void
     {
+        $this->authorizeStudentRecovery();
         $this->validate(['recoveryPhone' => 'required|min:6']);
-        
-        // Only allow admins to perform student recovery
-        if (!auth()->user()->isAdmin()) {
-            $this->addError('recoveryPhone', 'Unauthorized access.');
-            return;
-        }
 
         $this->recoveredStudent = User::query()
             ->whereIn('role', [Role::APPLICANT->value, Role::STUDENT->value])
@@ -270,13 +265,24 @@ class Settings extends Component
 
     public function resetStudentPassword(): void
     {
+        $this->authorizeStudentRecovery();
         $this->validate(['newStudentPassword' => 'required|min:6']);
-        $this->recoveredStudent->update([
+
+        $student = User::query()
+            ->whereIn('role', [Role::APPLICANT->value, Role::STUDENT->value])
+            ->findOrFail($this->recoveredStudent?->getKey());
+
+        $student->update([
             'password' => Hash::make($this->newStudentPassword),
             'vpassword' => $this->newStudentPassword,
         ]);
         $this->newStudentPassword = '';
         $this->showSuccessAlert('Password reset successfully.');
+    }
+
+    private function authorizeStudentRecovery(): void
+    {
+        abort_unless(auth()->user()?->isAdmin() || auth()->user()?->isCit(), 403);
     }
 
     public function clearRecovery(): void

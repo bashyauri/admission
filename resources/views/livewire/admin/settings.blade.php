@@ -136,6 +136,7 @@
                             </a>
                         </li>
                         <li class="pt-2">
+                            @if (auth()->user()?->isAdmin() || auth()->user()?->isCit())
                             <a href="#student-recovery"
                                 class="block px-4 py-2 transition-colors rounded-lg ease-soft-in-out text-slate-500 hover:bg-gray-200">
                                 <div class="inline-block mr-2 text-black fill-current h-4-em w-4-em stroke-none">
@@ -158,6 +159,7 @@
                                 </div>
                                 <span class="leading-normal text-size-sm dark:text-white">Student Recovery</span>
                             </a>
+                            @endif
                         </li>
 
                         <li class="pt-2">
@@ -722,6 +724,7 @@
                 @include('livewire.admin.partials.create-course')
                 {{-- create Coordinator --}}
 
+                @if (auth()->user()?->isAdmin() || auth()->user()?->isCit())
                 {{-- Student Password Recovery --}}
                 <div class="relative flex flex-col min-w-0 mt-6 break-words bg-white border-0 dark:bg-gray-950 dark:shadow-soft-dark-xl shadow-soft-xl rounded-2xl bg-clip-border"
                     id="student-recovery">
@@ -785,6 +788,7 @@
                         @endif
                     </div>
                 </div>
+                @endif
             </div>
         </div>
 
