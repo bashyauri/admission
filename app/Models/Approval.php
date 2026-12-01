@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Approval extends Model
 {
-    protected $fillable = ['academic_detail_id', 'coordinator_id', 'approval_status', 'approval_date', 'pin', 'is_used', 'registration_submitted_at'];
+    protected $fillable = ['academic_detail_id', 'coordinator_id', 'approval_status', 'approval_date', 'pin', 'is_used', 'registration_submitted_at', 'registration_return_reason'];
 
     protected $casts = ['registration_submitted_at' => 'datetime'];
 
@@ -33,11 +33,27 @@ class Approval extends Model
         return $this->registration_submitted_at !== null && !$this->isApproved();
     }
 
+    public function isReturned(): bool
+    {
+        return $this->approval_status === 'Rejected' && $this->registration_return_reason !== null;
+    }
+
+    public function returnForChanges(string $reason): void
+    {
+        $this->update([
+            'approval_status' => 'Rejected',
+            'approval_date' => now(),
+            'registration_return_reason' => trim($reason),
+            'registration_submitted_at' => null,
+        ]);
+    }
+
     public function approve(?int $coordinatorId = null): void
     {
         $this->update([
             'approval_status' => 'Approved',
             'approval_date' => now(),
+            'registration_return_reason' => null,
             'coordinator_id' => $coordinatorId ?? $this->coordinator_id,
         ]);
     }
@@ -48,6 +64,7 @@ class Approval extends Model
             'approval_status' => 'Pending',
             'approval_date' => null,
             'registration_submitted_at' => null,
+            'registration_return_reason' => null,
         ]);
     }
 

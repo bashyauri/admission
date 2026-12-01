@@ -385,7 +385,7 @@ class CourseRegistration extends Component
             return;
         }
 
-        $approval->update(['registration_submitted_at' => now()]);
+        $approval->update(['registration_submitted_at' => now(), 'registration_return_reason' => null]);
         $this->student->unsetRelation('approval');
         unset($this->isSubmittedForApproval, $this->isRegistrationApproved, $this->getAvailableCourses);
         $this->alert('success', 'Your course registration has been submitted to your Coordinator for review.', ['position' => 'top-end', 'timer' => 3500, 'toast' => true]);

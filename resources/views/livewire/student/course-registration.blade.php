@@ -24,6 +24,8 @@
                                 <span class="text-green-200">Coordinator approved this registration. Your official course form is available below.</span>
                             @elseif($this->isSubmittedForApproval)
                                 <span class="text-yellow-100">Submitted for Coordinator review. Course changes are locked while review is pending.</span>
+                            @elseif($student->approval?->isReturned())
+                                <span class="text-amber-100">Returned for changes: {{ $student->approval->registration_return_reason }}</span>
                             @else
                                 <span class="text-green-200">PIN active. Select courses, then submit your registration for review.</span>
                             @endif

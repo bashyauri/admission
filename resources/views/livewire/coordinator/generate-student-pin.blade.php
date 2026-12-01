@@ -257,6 +257,12 @@
                                         <span wire:loading.remove wire:target="approveRegistration">Approve &amp; Lock Registration</span>
                                         <span wire:loading wire:target="approveRegistration">Approving...</span>
                                     </button>
+                                    <div class="w-full max-w-xl mt-2">
+                                        <label for="registration-return-reason" class="block text-xs font-bold text-slate-600 mb-1">Reason for returning to student</label>
+                                        <textarea id="registration-return-reason" wire:model="registrationReturnReason" rows="2" maxlength="1000" class="w-full rounded-lg border border-slate-200 text-sm" placeholder="Explain what the student needs to correct"></textarea>
+                                        @error('registrationReturnReason') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                        <button type="button" wire:click="returnRegistrationForChanges({{ $selectedAcademicDetail->id }})" wire:loading.attr="disabled" class="mt-2 rounded-lg bg-amber-600 px-4 py-2 text-xs font-bold uppercase text-white hover:bg-amber-700 disabled:opacity-60">Return for Changes</button>
+                                    </div>
                                 @else
                                     <button id="approve-registration-btn"
                                             type="button"

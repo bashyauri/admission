@@ -29,6 +29,7 @@ class GenerateStudentPin extends Component
     public $studentLevelId;
     public $academicSession;
     public $generatedPin;
+    public ?string $registrationReturnReason = null;
 
     /** Currently selected coordinator assignment */
     public ?int $selectedAssignmentId = null;
@@ -242,6 +243,20 @@ class GenerateStudentPin extends Component
             'toast'    => true,
             'icon'     => 'success',
         ]);
+    }
+
+    public function returnRegistrationForChanges(AcademicDetail $academicDetail): void
+    {
+        $this->validate(['registrationReturnReason' => ['required', 'string', 'min:5', 'max:1000']]);
+        $approval = $academicDetail->approval;
+        if (!$approval?->isSubmitted() || $approval->coordinator_id !== $this->currentCoordinatorId()) {
+            $this->alert('error', 'This submitted registration is not assigned to your Coordinator account.', ['position' => 'top-end', 'timer' => 4000, 'toast' => true]);
+            return;
+        }
+
+        $approval->returnForChanges($this->registrationReturnReason);
+        $this->registrationReturnReason = null;
+        $this->alert('success', 'Registration returned to the student for changes.', ['position' => 'top-end', 'timer' => 3000, 'toast' => true]);
     }
 
     /**
