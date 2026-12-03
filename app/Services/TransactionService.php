@@ -119,7 +119,11 @@ class TransactionService
         ];
 
 
-        $response = Http::withHeaders($headers)
+        // Keep the upstream request shorter than the queue job timeout so a
+        // slow Remita response cannot consume the worker's entire time budget.
+        $response = Http::connectTimeout(5)
+            ->timeout(15)
+            ->withHeaders($headers)
             ->get($url);
 
 
