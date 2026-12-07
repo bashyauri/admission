@@ -1437,6 +1437,20 @@
                 <span class="ml-1 duration-300 opacity-100 pointer-events-none ease-soft">Changelog</span>
             </a>
         </li> --}}
+                @if (auth()->user()->canActAsExamOfficer())
+                    <li class="mt-0.5 w-full">
+                        <a class="ease-soft-in-out py-2.7 text-size-sm my-0 mx-4 flex items-center whitespace-nowrap rounded-lg px-4 font-medium text-slate-500 shadow-none transition-colors hover:bg-slate-100 dark:text-white dark:opacity-80"
+                            href="{{ route('exam-officer.dashboard') }}">
+                            <div class="stroke-none mr-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white bg-center fill-current p-2.5 text-center text-black shadow-soft-2xl">
+                                <svg width="12px" height="12px" viewBox="0 0 40 40" version="1.1" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path class="fill-slate-800" d="M20,2 L4,9 L4,20 C4,29.4 11.2,38.2 20,40 C28.8,38.2 36,29.4 36,20 L36,9 Z" />
+                                    <polyline points="13,20 18,25 28,15" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                                </svg>
+                            </div>
+                            <span class="ml-1 duration-300 opacity-100 pointer-events-none ease-soft">Switch to Exam Officer</span>
+                        </a>
+                    </li>
+                @endif
         </ul>
         </div>
 
