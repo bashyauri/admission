@@ -53,6 +53,7 @@
                     <option value="repeat_session">Repeat Session</option>
                     <option value="course_cancellation">Course Cancellation</option>
                     <option value="suspension">Suspension</option>
+                    <option value="rustication">Rustication</option>
                     <option value="expulsion">Expulsion</option>
                 </select>
             </label>
@@ -239,6 +240,7 @@
                             <option value="repeat_session">Repeat session</option>
                             <option value="course_cancellation">Course cancellation</option>
                             <option value="suspension">Suspension</option>
+                            <option value="rustication">Rustication</option>
                             <option value="expulsion">Expulsion</option>
                         </select>
                     </label>

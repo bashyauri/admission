@@ -658,14 +658,14 @@ Phase 7 is a separate disciplinary case and sanction workflow. It must reuse Pha
 * **Fields:**
   - `user_id` (foreignUuid cascade)
   - `academic_detail_id` (foreignId cascade)
-  - `sanction_type` enum (`course_cancellation`, `repeat_session`, `suspension`, `expulsion`)
+  - `sanction_type` enum (`course_cancellation`, `repeat_session`, `suspension`, `rustication`, `expulsion`)
   - `course_id` (nullable context reference from the initial foundation; Task 7.2 targets an exact result attempt through `result_id` instead)
   - `academic_session` (e.g., '2024/2025')
   - `semester` (nullable, 'first' or 'second')
   - `senate_ref_no` (use an institutionally approved format accepted by the shared Senate-reference validator, e.g., 'SEN-2026-042')
   - `verdict_date` (date)
   - `effective_session` (string)
-  - `resumption_session` (nullable string, for suspensions)
+  - `resumption_session` (nullable string, for suspensions and rustication)
   - `is_active` (boolean default true)
   - `is_appealed` (boolean default false)
   - `appeal_status` (nullable string: 'pending', 'upheld', 'quashed')
@@ -685,7 +685,7 @@ Phase 7 is a separate disciplinary case and sanction workflow. It must reuse Pha
     - Add a nullable `result_id` reference for course cancellations; target one released attempt and use its registered-course/result snapshots as the historical course reference.
     - If `course_cancellation`: record the original values in immutable audit metadata, set the sanctioned grade outcome with remark `MALPRACTICE (SENATE REF)`, recalculate existing GPA records, and dispatch the resulting mandatory carry-over. Never delete the original attempt.
     - If `repeat_session`: apply the `STANDING_REPEAT` outcome through `AcademicProgressionService`, annotate affected approved attempts with `REPEAT SESSION (SDC: SENATE REF)`, and retain enough before-state to reverse the progression and remarks if quashed.
-    - If `suspension`: require effective and end calendar dates in addition to sessions, create a time-bounded `DISCIPLINARY` status event through `StudentStatusService`, and retain its returned `student_status_record_id`.
+    - If `suspension` or `rustication`: require effective and end calendar dates in addition to sessions, create a time-bounded `DISCIPLINARY` suspended status event through `StudentStatusService`, and retain its returned `student_status_record_id`.
     - If `expulsion`: create the permanent `DISCIPLINARY` status event through `StudentStatusService`; enforce restrictions through shared gates while retaining authorized historical-record access.
   - `liftSanction(int $actionId, string $resolutionRef)`: Record and audit the Senate appeal outcome, then reverse each sanction's effects. Restore original result/progression values where an appeal quashes the sanction, without deleting the sanction or decision history.
   - Hook into `GraduationService`: Blocks eligibility based on active, effective disciplinary sanctions and authoritative student status, without duplicating status rules.

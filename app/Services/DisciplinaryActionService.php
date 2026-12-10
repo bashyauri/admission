@@ -23,7 +23,7 @@ use LogicException;
 
 class DisciplinaryActionService
 {
-    private const SANCTION_TYPES = ['course_cancellation', 'repeat_session', 'suspension', 'expulsion'];
+    private const SANCTION_TYPES = ['course_cancellation', 'repeat_session', 'suspension', 'rustication', 'expulsion'];
 
     public function __construct(
         private readonly StudentStatusService $studentStatusService,
@@ -96,19 +96,19 @@ class DisciplinaryActionService
 
         $effectiveDate = null;
         $endDate = null;
-        if (in_array($sanctionType, ['suspension', 'expulsion'], true)) {
+        if (in_array($sanctionType, ['suspension', 'rustication', 'expulsion'], true)) {
             $effectiveDate = $this->validDate((string) ($data['effective_date'] ?? $verdictDate));
             $resumptionSession = $data['resumption_session'] ?? null;
-            if ($sanctionType === 'suspension') {
+            if (in_array($sanctionType, ['suspension', 'rustication'], true)) {
                 $sameSessionOneSemester = (string) $resumptionSession === $effectiveSession && $semester === 'first';
                 if (!$this->studentStatusService->isValidAcademicSession((string) $resumptionSession)
                     || (string) $resumptionSession < $effectiveSession
                     || ((string) $resumptionSession === $effectiveSession && !$sameSessionOneSemester)) {
-                    throw new InvalidArgumentException('A suspension requires a valid resumption session after its effective period.');
+                    throw new InvalidArgumentException('A suspension or rustication requires a valid resumption session after its effective period.');
                 }
                 $endDate = $this->validDate((string) ($data['end_date'] ?? ''));
                 if ($endDate < $effectiveDate) {
-                    throw new InvalidArgumentException('The suspension end date cannot be before its effective date.');
+                    throw new InvalidArgumentException('The suspension or rustication end date cannot be before its effective date.');
                 }
             } elseif ($resumptionSession !== null && $resumptionSession !== '') {
                 throw new InvalidArgumentException('An expulsion cannot have a resumption session.');
@@ -146,7 +146,7 @@ class DisciplinaryActionService
                     $semester === null ? null : ($semester === 'first' ? 1 : 2),
                     $senateReference,
                 ),
-                'suspension', 'expulsion' => $this->applyStatusSanction(
+                'suspension', 'rustication', 'expulsion' => $this->applyStatusSanction(
                     $action,
                     $student,
                     $sanctionType,
@@ -226,7 +226,7 @@ class DisciplinaryActionService
                 $this->reverseCourseCancellation($action, $effect, $action->user);
             } elseif ($action->sanction_type === 'repeat_session') {
                 $this->academicProgressionService->restoreSanctionedRepeat($effect);
-            } elseif (in_array($action->sanction_type, ['suspension', 'expulsion'], true)) {
+            } elseif (in_array($action->sanction_type, ['suspension', 'rustication', 'expulsion'], true)) {
                 $statusRecord = StudentStatusRecord::find($action->student_status_record_id);
                 if ($statusRecord) {
                     $this->studentStatusService->endDisciplinaryStatus(
@@ -357,7 +357,7 @@ class DisciplinaryActionService
 
         $record = $this->studentStatusService->processDisciplinaryStatus(
             $student,
-            $sanctionType === 'suspension' ? StudentStatus::SUSPENDED : StudentStatus::EXPELLED,
+            in_array($sanctionType, ['suspension', 'rustication'], true) ? StudentStatus::SUSPENDED : StudentStatus::EXPELLED,
             $remarks,
             $academicSession,
             $action->semester === null ? null : ($action->semester === 'first' ? 1 : 2),
