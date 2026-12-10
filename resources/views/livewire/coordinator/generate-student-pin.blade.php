@@ -315,8 +315,8 @@
                                                 $title = $rc->course_title_snapshot  ?? $rc->departmentCourse?->studentCourse?->title ?? '—';
                                                 $rawSem = $rc->semester_snapshot ?? $rc->departmentCourse?->studentCourse?->semester ?? '';
                                                 $semLabel = match(true) {
-                                                    in_array((string)$rawSem, ['1', 'first', 'First'])   => 'Harmattan',
-                                                    in_array((string)$rawSem, ['2', 'second', 'Second']) => 'Rain',
+                                                    in_array(strtolower((string) $rawSem), ['1', 'first', 'harmattan']) => 'First',
+                                                    in_array(strtolower((string) $rawSem), ['2', 'second', 'rain']) => 'Second',
                                                     default => $rawSem ?: '—',
                                                 };
                                                 $units = $rc->credit_units_snapshot ?? $rc->units ?? $rc->departmentCourse?->units ?? '—';
