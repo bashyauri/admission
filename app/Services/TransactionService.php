@@ -129,4 +129,26 @@ class TransactionService
 
         return TransactionService::convertJsonToArray($response->body());
     }
+
+    public function getTransactionStatusByOrderId(string $orderId): object
+    {
+        $apiKey = config('remita.settings.apikey');
+        $merchantId = config('remita.settings.merchantid');
+        $hash = hash('sha512', $orderId . $apiKey . $merchantId);
+
+        $invoiceUrl = (string) config('remita.settings.invoice_url');
+        $invoiceUrlParts = parse_url($invoiceUrl);
+        $origin = isset($invoiceUrlParts['scheme'], $invoiceUrlParts['host'])
+            ? $invoiceUrlParts['scheme'] . '://' . $invoiceUrlParts['host'] . (isset($invoiceUrlParts['port']) ? ':' . $invoiceUrlParts['port'] : '')
+            : 'https://login.remita.net';
+
+        $url = rtrim($origin, '/') . '/remita/ecomm/' . rawurlencode((string) $merchantId) . '/' .
+            rawurlencode($orderId) . '/' . $hash . '/orderstatus.reg';
+
+        $response = Http::connectTimeout(5)
+            ->timeout(15)
+            ->get($url);
+
+        return self::convertJsonToArray($response->body());
+    }
 }

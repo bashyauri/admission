@@ -70,15 +70,12 @@ class StudentTransactionService extends TransactionService
     public function createPayment($data)
     {
         if (empty($data['RRR'])) {
-            $values = $this->generateInvoice($data);
-            $data['RRR'] = $values->RRR ?? null;
-            $data['statuscode'] = $values->statuscode ?? null;
-            $data['status'] = $values->status ?? null;
+            throw new \InvalidArgumentException('Remita did not return an RRR. The school fees transaction was not saved.');
         }
 
         $userId = $data['user_id'] ?? $data['userId'] ?? auth()->id();
 
-        if (!empty($data['RRR']) || !empty($data['transactionId'])) {
+        if (!empty($data['transactionId'])) {
             return StudentTransaction::create(
                 [
                     'transaction_id' => $data['transactionId'],
@@ -88,13 +85,45 @@ class StudentTransactionService extends TransactionService
                     'date' => now(),
                     'status' => $data['statuscode'] ?? $data['status'] ?? '025',
                     'resource' => $data['description'],
-                    'RRR' => $data['RRR'] ?? null,
+                    'RRR' => $data['RRR'],
                     'acad_session' => app(AcademicSessionService::class)->getAcademicSession(User::find($userId) ?? auth()->user())
                 ]
             );
         }
 
         return null;
+    }
+
+    public function beginInvoiceAttempt(array $data): StudentTransaction
+    {
+        $userId = $data['user_id'] ?? $data['userId'] ?? auth()->id();
+
+        return StudentTransaction::create([
+            'transaction_id' => $data['transactionId'],
+            'user_id' => $userId,
+            'student_levels_id' => $data['student_level_id'] ?? null,
+            'amount' => $data['amount'],
+            'date' => now(),
+            'status' => 'RRR_PENDING',
+            'resource' => $data['description'],
+            'RRR' => null,
+            'acad_session' => app(AcademicSessionService::class)
+                ->getAcademicSession(User::find($userId) ?? auth()->user()),
+        ]);
+    }
+
+    public function attachGeneratedRrr(StudentTransaction $transaction, array $data): StudentTransaction
+    {
+        if (empty($data['RRR'])) {
+            throw new \InvalidArgumentException('Remita did not return an RRR.');
+        }
+
+        $transaction->update([
+            'RRR' => $data['RRR'],
+            'status' => $data['statuscode'] ?? $data['status'] ?? '025',
+        ]);
+
+        return $transaction->refresh();
     }
     public function updateTransactionStatus(string $status, string $rrr)
     {

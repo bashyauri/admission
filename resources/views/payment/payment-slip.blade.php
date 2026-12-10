@@ -214,7 +214,7 @@
                                 </div>
                             </div>
                             <!-- .row -->
-                          <form action="https://login.remita.net/remita/ecomm/finalize.reg" name="SubmitRemitaForm" method="POST">
+                          <form action="https://login.remita.net/remita/ecomm/finalize.reg" name="SubmitRemitaForm" method="POST" onsubmit="if (this.dataset.paymentSubmitted === 'true') return false; this.dataset.paymentSubmitted = 'true'; const payButton = this.querySelector('input[type=submit]'); if (payButton) { payButton.disabled = true; payButton.value = 'Redirecting to Remita…'; }">
                                  <input name="merchantId" value="{{config('remita.settings.merchantid')}}" type="hidden">
 
                             <input name="hash" value="{{$apiHash}}" type="hidden">
