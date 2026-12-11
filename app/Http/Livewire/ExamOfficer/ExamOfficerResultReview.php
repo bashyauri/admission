@@ -11,7 +11,9 @@ use App\Models\DepartmentCourse;
 use App\Models\RegisteredCourse;
 use App\Models\Result;
 use App\Models\ResultApproval;
+use App\Models\StudentLevel;
 use App\Models\User;
+use App\Services\AcademicLevelService;
 use App\Services\CarryOverRegistrationService;
 use App\Services\GradeCalculationService;
 use App\Services\StudentStatusService;
@@ -35,6 +37,8 @@ class ExamOfficerResultReview extends Component
     public array $availableSessions = [];
 
     public $selectedDepartmentId = 'all';
+
+    public string $selectedLevel = 'all';
 
     public array $availableDepartments = [];
     public int $pendingCoordinatorCount = 0;
@@ -130,6 +134,13 @@ class ExamOfficerResultReview extends Component
         $this->studentsWithResults = [];
     }
 
+    public function updatedSelectedLevel(): void
+    {
+        $this->selectedCourseId = null;
+        $this->inspectingCourse = null;
+        $this->studentsWithResults = [];
+    }
+
     public function updatedSearchQuery(): void
     {
         $this->selectedCourseId = null;
@@ -172,6 +183,7 @@ class ExamOfficerResultReview extends Component
                     'released',
                 ]
             )
+            ->when($this->selectedLevel !== 'all', fn ($query) => $this->applyJoinedLevelFilter($query, 'rc'))
             ->exists();
 
         if (! $exists) {
@@ -225,6 +237,7 @@ class ExamOfficerResultReview extends Component
         ])
             ->where('department_course_id', $this->selectedCourseId)
             ->where('academic_session', $this->selectedSession)
+            ->when($this->selectedLevel !== 'all', fn ($query) => $this->applyRelationLevelFilter($query, 'registered_courses'))
             ->get();
 
 
@@ -252,6 +265,7 @@ class ExamOfficerResultReview extends Component
                     'released',
                 ]
             )
+            ->when($this->selectedLevel !== 'all', fn ($query) => $this->applyJoinedLevelFilter($query, 'rc'))
             ->select('results.*')
             ->get()
             ->keyBy('user_id');
@@ -403,6 +417,7 @@ class ExamOfficerResultReview extends Component
                 'results.status',
                 'exam_officer_approved'
             )
+            ->when($this->selectedLevel !== 'all', fn ($query) => $this->applyJoinedLevelFilter($query, 'rc'))
             ->select('results.*')
             ->get();
 
@@ -770,6 +785,28 @@ class ExamOfficerResultReview extends Component
 
         $deptId = $this->selectedDepartmentId;
 
+        $levelRows = DB::table('results as r')
+            ->join('registered_courses as rc', 'rc.id', '=', 'r.registered_course_id')
+            ->join('student_levels as sl', 'sl.id', '=', 'rc.student_level_id')
+            ->join('academic_details as ad', 'ad.id', '=', 'rc.academic_detail_id')
+            ->join('department_courses as dc', 'dc.id', '=', 'r.department_course_id')
+            ->whereNull('r.deleted_at')->where('r.academic_session', $session)
+            ->where('rc.academic_session', $session)->where('r.semester', $semester)
+            ->whereIn('r.status', ['exam_officer_approved', 'released'])
+            ->when($deptId !== 'all' && ! empty($deptId), fn ($q) => $q->where('dc.department_id', $deptId))
+            ->select('rc.student_level_id', 'sl.level', 'ad.programme_id')
+            ->distinct()->get();
+
+        $levelService = app(AcademicLevelService::class);
+        $availableLevels = $levelRows
+            ->map(fn ($row) => [
+                'value' => $row->programme_id . ':' . $row->student_level_id,
+                'name' => $levelService->displayLabel(new StudentLevel(['level' => $row->level]), (int) $row->programme_id),
+            ])
+            ->unique('value')
+            ->sort(fn ($a, $b) => strnatcasecmp($a['name'], $b['name']))
+            ->values()->all();
+
 
         /*
          * ONLY show courses that have results approved by the Coordinator (exam_officer_approved)
@@ -801,6 +838,14 @@ class ExamOfficerResultReview extends Component
         // Department filter
         if ($deptId !== 'all' && ! empty($deptId)) {
             $query->where('department_id', $deptId);
+        }
+
+        if ($this->selectedLevel !== 'all') {
+            $query->whereHas('results', function ($rq) use ($session, $semester) {
+                $rq->whereNull('deleted_at')->where('academic_session', $session)->where('semester', $semester)
+                    ->whereIn('status', ['exam_officer_approved', 'released'])
+                    ->whereHas('registeredCourse', fn ($registration) => $this->applyRelationLevelFilter($registration, 'registered_courses'));
+            });
         }
 
         // Course search
@@ -908,7 +953,35 @@ class ExamOfficerResultReview extends Component
                 'totalCourses' => $totalCourses,
                 'awaitingRelease' => $awaitingRelease,
                 'releasedCount' => $releasedCount,
+                'availableLevels' => $availableLevels,
             ]
         )->layout('layouts.app');
+    }
+
+    /** Apply a programme + level selection to a query that already joins registrations as an alias. */
+    private function applyJoinedLevelFilter($query, string $registrationAlias): void
+    {
+        [$programmeId, $levelId] = $this->selectedLevelIds();
+        $query->where("{$registrationAlias}.student_level_id", $levelId)
+            ->whereExists(fn ($subquery) => $subquery->selectRaw('1')->from('academic_details as level_academic_details')
+                ->whereColumn('level_academic_details.id', "{$registrationAlias}.academic_detail_id")
+                ->where('level_academic_details.programme_id', $programmeId));
+    }
+
+    /** Apply a programme + level selection through Eloquent relations. */
+    private function applyRelationLevelFilter($query, string $registrationTable): void
+    {
+        [$programmeId, $levelId] = $this->selectedLevelIds();
+        $query->where("{$registrationTable}.student_level_id", $levelId)
+            ->whereHas('academicDetail', fn ($academicDetail) => $academicDetail->where('programme_id', $programmeId));
+    }
+
+    /** @return array{int, int} */
+    private function selectedLevelIds(): array
+    {
+        $parts = array_map('intval', explode(':', $this->selectedLevel, 2));
+        abort_if(count($parts) !== 2 || $parts[0] < 1 || $parts[1] < 1, 422, 'Invalid academic level filter.');
+
+        return [$parts[0], $parts[1]];
     }
 }

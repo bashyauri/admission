@@ -89,17 +89,17 @@
 
 
                 {{-- Filters --}}
-                <div class="px-6 py-4 border-b bg-slate-50 flex flex-wrap items-center gap-6">
+                <div class="px-4 sm:px-6 py-4 border-b bg-slate-50 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 items-end gap-4">
 
                     {{-- Department --}}
-                    <div>
+                    <div class="min-w-0">
                         <label class="block text-xs font-bold text-slate-500 uppercase mb-1">
                             Department
                         </label>
 
                         <select
                             wire:model.live="selectedDepartmentId"
-                            class="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-fuchsia-400"
+                            class="w-full min-h-11 text-sm border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-fuchsia-400 focus:border-fuchsia-400"
                         >
                             <option value="all">All Departments</option>
 
@@ -111,16 +111,33 @@
                         </select>
                     </div>
 
+                    {{-- Academic Level --}}
+                    <div class="min-w-0">
+                        <label for="exam-review-level" class="block text-xs font-bold text-slate-500 uppercase mb-1">
+                            Academic Level
+                        </label>
+                        <select
+                            id="exam-review-level"
+                            wire:model.live="selectedLevel"
+                            class="w-full min-h-11 text-sm border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-fuchsia-400 focus:border-fuchsia-400"
+                        >
+                            <option value="all">All Levels</option>
+                            @foreach($availableLevels as $level)
+                                <option value="{{ $level['value'] }}">{{ $level['name'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
 
                     {{-- Academic Session --}}
-                    <div>
+                    <div class="min-w-0">
                         <label class="block text-xs font-bold text-slate-500 uppercase mb-1">
                             Academic Session
                         </label>
 
                         <select
                             wire:model.live="selectedSession"
-                            class="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-fuchsia-400"
+                            class="w-full min-h-11 text-sm border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-fuchsia-400 focus:border-fuchsia-400"
                         >
                             @forelse($availableSessions as $sess)
                                 <option value="{{ $sess }}">
@@ -136,14 +153,14 @@
 
 
                     {{-- Semester --}}
-                    <div>
+                    <div class="min-w-0">
                         <label class="block text-xs font-bold text-slate-500 uppercase mb-1">
                             Semester
                         </label>
 
                         <select
                             wire:model.live="selectedSemester"
-                            class="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-fuchsia-400"
+                            class="w-full min-h-11 text-sm border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-fuchsia-400 focus:border-fuchsia-400"
                         >
                             <option value="first">
                                 Harmattan (First)
@@ -159,7 +176,7 @@
                     @if(!$inspectingCourse)
 
                         {{-- Search --}}
-                        <div class="flex-1 min-w-[200px]">
+                        <div class="min-w-0 sm:col-span-2 xl:col-span-1">
                             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">
                                 Search Courses
                             </label>
@@ -168,20 +185,20 @@
                                 type="text"
                                 wire:model.live.debounce.300ms="searchQuery"
                                 placeholder="Search by course code or title..."
-                                class="w-full text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-fuchsia-400"
+                                class="w-full min-h-11 text-sm border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-fuchsia-400 focus:border-fuchsia-400"
                             >
                         </div>
 
 
                         {{-- Status Filter --}}
-                        <div>
+                        <div class="min-w-0 sm:col-span-2 xl:col-span-1">
                             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">
                                 Status Filter
                             </label>
 
                             <select
                                 wire:model.live="statusFilter"
-                                class="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-fuchsia-400"
+                                class="w-full min-h-11 text-sm border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-fuchsia-400 focus:border-fuchsia-400"
                             >
                                 <option value="all">
                                     All (Ready &amp; Released)
