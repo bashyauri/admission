@@ -322,6 +322,10 @@ If shared logic is genuinely required:
 
 A feature intended for UG must not accidentally become a PG feature.
 
+### Academic level display
+
+Use `App\Services\AcademicLevelService` as the canonical resolver for every user-facing academic level label. Call `displayLabel()` with both the `StudentLevel` record and its programme ID so UG/PG labels remain programme-aware. Use `undergraduateLevelOptions()` for UG-only choices; do not display `student_level_id` directly, infer labels from numeric IDs, or add a separate formatter in a component, view, report, or controller. When a historical snapshot needs formatting, extend or reuse the service rather than adding a competing display rule. Keep database IDs as internal option values and show the resolved name to users.
+
 ### Registered-course snapshot authority
 
 For UG result processing and historical academic records, the snapshots on a student's `registered_courses` row are the authoritative record of the course as registered for that student and session. The live `student_courses` record can change later and must not silently rewrite historical results.

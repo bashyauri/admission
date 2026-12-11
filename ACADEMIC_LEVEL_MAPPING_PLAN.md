@@ -55,6 +55,10 @@ Make levels programme-specific records instead of assigning one global meaning t
 
 Enforce uniqueness for `(programme_id, level_key)`. Course creation and assignment screens should choose a programme first and then offer only that programme's levels. All user-facing level labels should be resolved using both programme and level identity, never by appending `00` to an ID or reading a global label without programme context.
 
+### Canonical application resolver
+
+`App\Services\AcademicLevelService` is the single application-level source for displaying academic level names. Use `displayLabel(StudentLevel $level, ?int $programmeId)` for programme-aware labels, and use `undergraduateLevelOptions()` only for UG-only selectors. UI controls may submit an ID (or a programme-and-ID pair when needed for disambiguation), but must render the service-resolved name. Do not format IDs or snapshots independently in Blade, Livewire, controllers, or reporting services. If a stored historical snapshot needs a new display path, extend or reuse `AcademicLevelService` so all consumers follow one rule.
+
 Do not change the meaning of IDs 1, 2, or 3 in place. Add programme-specific level records with new IDs and migrate references only after each reference can be attributed unambiguously to a programme. Preserve historical result and registration snapshots; do not rewrite those snapshots as part of this change.
 
 ## Migration and rollout sequence
@@ -72,6 +76,7 @@ Do not change the meaning of IDs 1, 2, or 3 in place. Add programme-specific lev
 - The migration must be idempotent where practical and must fail closed when the preflight mapping is incomplete.
 - Include rollback guidance and a restorable backup before production deployment.
 - Cover UG and PG separately in regression tests, including course creation, course registration, reporting, and level display.
+- Require all new and existing user-facing academic level displays to resolve labels through `AcademicLevelService`; check UG and PG programme context wherever labels are rendered.
 - Update `AGENT_CONTEXT.md` and relevant workflow documentation when implementation begins.
 
 ## Current status
