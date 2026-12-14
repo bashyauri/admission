@@ -213,7 +213,7 @@ graph TD
 ### Phase 5 Follow-up: Task 5.6 — Carry-Over Retake Registration (IN PROGRESS; RETAKE GPA POLICY PENDING)
 
 * **Goal:** Make outstanding UG carry-overs visible and register eligible retakes during the next applicable course-registration period, without silently enrolling students into a changed or unrelated course.
-* **Current behavior:** Releasing a failed result records an uncleared `carry_over_courses` row. It does not create a retake `registered_courses` row or automatically enroll the student. Do not describe the current behavior as automatic registration.
+* **Current behavior:** Releasing a failed result records an uncleared `carry_over_courses` row. It does not create a retake `registered_courses` row or immediately enroll the student. At the next eligible registration period, an institutionally approved Admin course-replacement mapping may be used across departments; otherwise exact offering identity or an individual HOD-approved successor is required.
 * **Implementation note:** The UG registration screen now processes outstanding retakes only after `AcademicSessionService` reports a later academic session than the failed session. Exact `DepartmentCourse` identity is used automatically; a HOD-approved successor is required when the original offering cannot be safely used. Do not mark this task complete until the institution confirms retake GPA/CGPA treatment, the migration and regression suites are run, and the department review workflow is verified.
 * **Academic-session gate:** The admin's change to the active session in `AcademicSessionService` is the registration-period signal. The processor reads the service directly and will not retake a course in the failed session.
 * **Registration timing:**
@@ -222,7 +222,7 @@ graph TD
   - Make registration idempotent so retries cannot create duplicate retake registrations.
 * **Course identity and changed course details:**
   - Preserve the original failed result and original `RegisteredCourse` snapshots unchanged.
-  - Resolve the retake against a currently offered course using stable course identity, version/mapping history, or an explicitly approved departmental equivalency.
+  - Resolve the retake against a currently offered course using stable course identity, an institutionally approved Admin replacement mapping, or an explicitly approved HOD successor for an individual carry-over.
   - Never infer equivalence from a matching title or code alone. If there is no unique approved match, or the course is no longer offered, flag it for department review and do not auto-register a substitute.
   - Create a new registration and new result attempt for the retake. Snapshot the approved retake offering's code, title, units, semester, and level onto that new registration/result where supported. Historical output must show the original failed attempt and the new retake according to their own snapshots.
   - If the approved successor course has a different title or unit value, retain the old values on the failed attempt and use the new offering's values on the retake. Do not rewrite history.
@@ -238,6 +238,8 @@ graph TD
   - [x] Failed result release records an outstanding carry-over without immediately registering a retake.
   - [x] A later academic session permits idempotent registration against the same stable offering, with current offering snapshots.
   - [x] Changed title/units retain the original failed registration snapshots and capture new values on the retake registration.
+  - [x] Admin course-replacement decisions are effective-session based, auditable, and applied to eligible retakes across departments without changing failed-attempt snapshots.
+  - [x] Retired offerings are hidden from new standard registrations while their historical department-course links remain available for records and approved carry-over mappings.
   - [x] Missing/unsafe offerings are flagged for department review; HOD review can approve an explicitly selected department offering with a required audit note.
   - [x] Required carry-overs are shown in the student portal, counted in the load limit, and cannot be removed through the portal while outstanding.
   - [x] Over-limit retakes remain unregistered until there is room under the configured limit; deleting another eligible course retries retake registration. HOD review covers course mapping only and cannot authorize an overload.

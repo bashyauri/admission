@@ -11,6 +11,7 @@ use App\Models\Coordinator;
 use App\Models\Department;
 use App\Models\DepartmentMaxUnit;
 use App\Models\DepartmentCourse;
+use App\Models\DepartmentCourseSuccessorMapping;
 use App\Models\HodUser;
 use App\Models\Programme;
 use App\Models\RegisteredCourse;
@@ -435,6 +436,79 @@ class CarryOverRegistrationTest extends TestCase
         $this->assertSame('CSC202', $retake->course_code_snapshot);
         $this->assertSame('Approved successor', $retake->course_title_snapshot);
         $this->assertSame(4, (int) $retake->credit_units_snapshot);
+        $this->assertSame($retake->id, $carryOver->fresh()->retake_registered_course_id);
+    }
+
+    public function test_institution_course_replacement_mapping_registers_retake_and_preserves_failed_snapshot(): void
+    {
+        $failedRegistration = RegisteredCourse::create([
+            'department_course_id' => $this->deptCourse->id,
+            'academic_detail_id' => $this->academicDetail->id,
+            'student_level_id' => $this->level->id,
+            'units' => '3',
+            'academic_session' => '2023-2024',
+            'course_code_snapshot' => 'BUD271',
+            'course_title_snapshot' => 'Original BUD course',
+            'credit_units_snapshot' => 3,
+        ]);
+        $failedResult = Result::create([
+            'user_id' => $this->student->id,
+            'registered_course_id' => $failedRegistration->id,
+            'department_course_id' => $this->deptCourse->id,
+            'academic_detail_id' => $this->academicDetail->id,
+            'semester' => 'first',
+            'academic_session' => '2023-2024',
+            'total_score' => 35,
+            'grade' => 'F',
+            'credit_units' => 3,
+            'status' => 'released',
+        ]);
+        $carryOver = $this->carryOverService->recordFailedCourse($failedResult);
+
+        $successorCourse = StudentCourse::create([
+            'code' => 'QTS201',
+            'title' => 'Approved QTS replacement',
+            'units' => 4,
+            'student_level_id' => $this->level->id,
+            'semester' => 2,
+        ]);
+        $studentDepartment = Department::create(['name' => 'Student Department ' . rand(1000, 9999)]);
+        $qtsDepartment = Department::create(['name' => 'QTS Department ' . rand(1000, 9999)]);
+        $this->academicDetail->department_id = $studentDepartment->id;
+        $this->academicDetail->save();
+        $successor = DepartmentCourse::create([
+            'department_id' => $qtsDepartment->id,
+            'student_course_id' => $successorCourse->id,
+            'units' => 4,
+        ]);
+        DepartmentCourseSuccessorMapping::create([
+            'source_department_course_id' => $this->deptCourse->id,
+            'successor_department_course_id' => $successor->id,
+            'effective_session' => '2024/2025',
+            'remarks' => 'Institutionally approved replacement for BUD 271.',
+            'is_active' => true,
+        ]);
+        Approval::create([
+            'academic_detail_id' => $this->academicDetail->id,
+            'coordinator_id' => Coordinator::where('user_id', $this->student->id)->value('id'),
+            'is_used' => true,
+        ]);
+
+        DepartmentCourse::query()->whereKey($this->deptCourse->id)
+            ->update(['is_registration_active' => false]);
+
+        \App\Models\Setting::setValue('ACADEMIC_SESSION', '2024/2025');
+        $this->carryOverService->registerEligibleRetakes($this->student, $this->academicDetail);
+
+        $retake = RegisteredCourse::where('academic_detail_id', $this->academicDetail->id)
+            ->where('academic_session', '2024/2025')
+            ->sole();
+
+        $this->assertSame($successor->id, $retake->department_course_id);
+        $this->assertSame('QTS201', $retake->course_code_snapshot);
+        $this->assertSame('Approved QTS replacement', $retake->course_title_snapshot);
+        $this->assertSame('BUD271', $failedRegistration->fresh()->course_code_snapshot);
+        $this->assertSame('Original BUD course', $failedRegistration->fresh()->course_title_snapshot);
         $this->assertSame($retake->id, $carryOver->fresh()->retake_registered_course_id);
     }
 

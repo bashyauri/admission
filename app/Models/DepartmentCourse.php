@@ -8,7 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DepartmentCourse extends Model
 {
-    protected $fillable = ['student_course_id', 'department_id', 'units'];
+    protected $attributes = ['is_registration_active' => true];
+
+    protected $fillable = ['student_course_id', 'department_id', 'units', 'is_registration_active'];
+
+    protected $casts = ['is_registration_active' => 'boolean'];
 
     public function department(): BelongsTo
     {

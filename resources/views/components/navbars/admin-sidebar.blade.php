@@ -193,6 +193,14 @@
         </li>
 
         <li class="mt-0.5 w-full">
+            <a class="ease-soft-in-out py-2.7 my-0 mx-4 flex items-center whitespace-nowrap rounded-lg px-4 text-size-sm transition-colors {{ Route::currentRouteName() == 'admin.course-replacements' ? 'bg-white font-semibold text-slate-700 shadow-soft-xl' : 'font-medium text-slate-500 hover:bg-slate-100' }}"
+                href="{{ route('admin.course-replacements') }}">
+                <span class="mr-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white text-fuchsia-700 shadow-soft-2xl"><i class="fas fa-exchange-alt text-xs" aria-hidden="true"></i></span>
+                <span class="ml-1">Course Replacements</span>
+            </a>
+        </li>
+
+        <li class="mt-0.5 w-full">
             <a class="ease-soft-in-out py-2.7 text-size-sm my-0 mx-4 flex items-center whitespace-nowrap px-4 font-medium text-slate-500 shadow-none transition-colors dark:text-white dark:opacity-80 hover:bg-slate-100 rounded-lg {{ Route::currentRouteName() == 'admin.admission-session-synchronization' ? 'font-semibold text-slate-700 xl:shadow-soft-xl rounded-lg bg-white' : '' }}"
                 href="{{ route('admin.admission-session-synchronization') }}">
                 <div class="stroke-none mr-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white bg-center fill-current p-2.5 text-center text-black {{ Route::currentRouteName() == 'admin.admission-session-synchronization' ? 'shadow-soft-sm bg-gradient-fuchsia' : 'shadow-soft-2xl' }}">

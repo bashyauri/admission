@@ -37,7 +37,8 @@ class CourseRegistrationService
         }
 
         $query = DepartmentCourse::with('studentCourse.studentLevel') // Eager load the course and its authoritative level label.
-            ->where('department_courses.department_id', $departmentId);
+            ->where('department_courses.department_id', $departmentId)
+            ->where('department_courses.is_registration_active', true);
 
         // UG offerings are defined by department and level. Keep PG selection
         // rules unchanged until their offering model is verified separately.
@@ -105,6 +106,15 @@ class CourseRegistrationService
         $studentCourse = $course->studentCourse;
         if (!$studentCourse) {
             throw new \InvalidArgumentException('This course is not available for registration. Refresh the page and try again.');
+        }
+
+        $offeringIsRegistrationActive = DepartmentCourse::query()
+            ->whereKey($course->getKey())
+            ->where('is_registration_active', true)
+            ->exists();
+
+        if (!$offeringIsRegistrationActive) {
+            throw new \InvalidArgumentException('This course is no longer open for new registrations.');
         }
 
         $wrongDepartment = (int) $course->department_id !== (int) $student->department_id;

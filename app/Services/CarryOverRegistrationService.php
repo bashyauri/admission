@@ -8,6 +8,7 @@ use App\Enums\AcademicActivity;
 use App\Models\CarryOverCourse;
 use App\Models\AcademicDetail;
 use App\Models\DepartmentCourse;
+use App\Models\DepartmentCourseSuccessorMapping;
 use App\Models\DepartmentMaxUnit;
 use App\Models\RegisteredCourse;
 use App\Models\Result;
@@ -176,8 +177,8 @@ class CarryOverRegistrationService
 
     /**
      * Register eligible UG carry-overs when the student enters the active
-     * course-registration period. Only the same stable DepartmentCourse ID is
-     * considered a safe match; anything else requires departmental review.
+     * course-registration period. A centrally approved successor mapping may
+     * cross departments; otherwise only the same stable DepartmentCourse ID is safe.
      *
      * @return Collection<int, CarryOverCourse>
      */
@@ -230,14 +231,21 @@ class CarryOverRegistrationService
                     continue;
                 }
 
-                $offeringId = $carryOver->approved_department_course_id ?? $carryOver->department_course_id;
-                $offering = DepartmentCourse::with('studentCourse')
-                    ->whereKey($offeringId)
-                    ->where('department_id', $academicDetail->department_id)
-                    ->first();
+                $mappedOffering = $this->mappedSuccessorOffering($carryOver, $academicSession);
+                $offeringId = $mappedOffering?->id
+                    ?? $carryOver->approved_department_course_id
+                    ?? $carryOver->department_course_id;
+                $offeringQuery = DepartmentCourse::with('studentCourse')->whereKey($offeringId);
+                if ($mappedOffering === null) {
+                    $offeringQuery->where('department_id', $academicDetail->department_id);
+                }
+                $offering = $offeringQuery->first();
 
-                if (!$offering?->studentCourse) {
-                    $this->requireDepartmentReview($carryOver, 'The original course offering is no longer available under its stable course identity.');
+                if (!$offering?->studentCourse || !$offering->is_registration_active) {
+                    $reason = $mappedOffering !== null
+                        ? 'The approved replacement offering is retired from registration.'
+                        : 'The original course offering is no longer available under its stable course identity.';
+                    $this->requireDepartmentReview($carryOver, $reason);
                     continue;
                 }
 
@@ -307,6 +315,33 @@ class CarryOverRegistrationService
             return false;
         }
         return $currentYear > $failedYear;
+    }
+
+    private function mappedSuccessorOffering(CarryOverCourse $carryOver, string $academicSession): ?DepartmentCourse
+    {
+        $currentYear = $this->sessionStartYear($academicSession);
+        if ($currentYear === null) {
+            return null;
+        }
+
+        $mapping = DepartmentCourseSuccessorMapping::query()
+            ->with('successorDepartmentCourse.studentCourse')
+            ->where('source_department_course_id', $carryOver->department_course_id)
+            ->where('is_active', true)
+            ->get()
+            ->filter(function (DepartmentCourseSuccessorMapping $mapping) use ($currentYear): bool {
+                $effectiveYear = $this->sessionStartYear($mapping->effective_session);
+                return $effectiveYear !== null && $effectiveYear <= $currentYear;
+            })
+            ->sortByDesc(fn (DepartmentCourseSuccessorMapping $mapping) => $this->sessionStartYear($mapping->effective_session))
+            ->first();
+
+        $successor = $mapping?->successorDepartmentCourse;
+        if (!$successor || !$successor->studentCourse) {
+            return null;
+        }
+
+        return $successor;
     }
 
     private function sessionStartYear(string $session): ?int

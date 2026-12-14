@@ -1,13 +1,13 @@
-<div class="space-y-6">
-    <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+<div class="min-w-0 space-y-4 sm:space-y-6">
+    <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Exam Officer</p>
-                <h1 class="mt-2 text-2xl font-bold text-slate-900">Disciplinary Sanctions</h1>
+                <h1 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Disciplinary Sanctions</h1>
             </div>
             <button
                 type="button"
-                class="inline-flex items-center justify-center rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
+                class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 sm:w-auto"
                 wire:click="searchStudents"
             >
                 Refresh list
@@ -15,8 +15,8 @@
         </div>
     </div>
 
-    <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-        <div class="grid gap-4 lg:grid-cols-4">
+    <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6">
+        <div class="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <label class="block text-sm font-medium text-slate-700">
                 Search student
                 <input
@@ -61,8 +61,8 @@
     </div>
 
     @if(! empty($searchResults))
-        <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-            <div class="mb-4 flex items-center justify-between">
+        <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6">
+            <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                 <h2 class="text-lg font-semibold text-slate-900">Student Search Results</h2>
                 <span class="text-xs uppercase tracking-wide text-slate-500">{{ count($searchResults) }} match(es)</span>
             </div>
@@ -88,8 +88,55 @@
     @endif
 
     <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-left text-sm text-slate-700">
+        <div class="space-y-3 p-3 md:hidden">
+            @forelse($actions as $action)
+                <article wire:key="disciplinary-card-{{ $action->id }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="flex min-w-0 items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <h2 class="break-words font-semibold text-slate-900">{{ format_user_name($action->user) }}</h2>
+                            <p class="break-all text-xs text-slate-500">{{ $action->academicDetail?->matric_no ?? 'No matric number' }}</p>
+                        </div>
+                        @if($action->is_active)
+                            <span class="shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700">Active</span>
+                        @else
+                            <span class="shrink-0 rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600">Lifted</span>
+                        @endif
+                    </div>
+                    <dl class="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
+                        <div class="min-w-0">
+                            <dt class="text-xs font-medium text-slate-500">Sanction</dt>
+                            <dd class="mt-0.5 break-words font-medium text-slate-800">{{ str_replace('_', ' ', $action->sanction_type) }}</dd>
+                        </div>
+                        <div class="min-w-0">
+                            <dt class="text-xs font-medium text-slate-500">Session</dt>
+                            <dd class="mt-0.5 break-words text-slate-800">{{ $action->academic_session ?? 'N/A' }}</dd>
+                        </div>
+                        <div class="col-span-2 min-w-0">
+                            <dt class="text-xs font-medium text-slate-500">Senate reference</dt>
+                            <dd class="mt-0.5 break-all text-slate-800">{{ $action->senate_ref_no ?? 'N/A' }}</dd>
+                        </div>
+                    </dl>
+                    <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        @if($action->is_active)
+                            <button type="button" class="min-h-11 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-700 hover:bg-amber-100" wire:click="liftSanction({{ $action->id }})">Lift sanction</button>
+                        @endif
+                        @if(! $action->is_appealed)
+                            <button type="button" class="min-h-11 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100" wire:click="resolveAppeal({{ $action->id }}, 'quashed')">Appeal quashed</button>
+                            <button type="button" class="min-h-11 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-medium text-sky-700 hover:bg-sky-100" wire:click="resolveAppeal({{ $action->id }}, 'upheld')">Appeal upheld</button>
+                        @endif
+                        <button type="button" class="min-h-11 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" wire:click="viewDetail({{ $action->id }})">View detail</button>
+                    </div>
+                </article>
+            @empty
+                <div class="rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center">
+                    <p class="font-semibold text-slate-800">No disciplinary records found</p>
+                    <p class="mt-2 text-sm text-slate-500">Search for a student or apply a new sanction to begin.</p>
+                </div>
+            @endforelse
+        </div>
+
+        <div class="hidden overflow-x-auto md:block">
+            <table class="min-w-[760px] divide-y divide-slate-200 text-left text-sm text-slate-700 md:min-w-full">
                 <thead class="bg-slate-50 text-xs uppercase tracking-[0.12em] text-slate-500">
                     <tr>
                         <th class="px-4 py-3 font-semibold">Student</th>
@@ -164,14 +211,14 @@
     </div>
 
     @if($showDetailModal && $selectedAction)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-            <div class="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-200">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+            <div class="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl ring-1 ring-slate-200 sm:max-h-[calc(100dvh-2rem)] sm:p-6">
                 <div class="mb-5 flex items-start justify-between gap-4">
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Disciplinary record</p>
                         <h3 class="mt-2 text-xl font-bold text-slate-900">{{ format_user_name($selectedAction->user) }}</h3>
                     </div>
-                    <button type="button" class="text-slate-400 hover:text-slate-600" wire:click="closeDetailModal">✕</button>
+                    <button type="button" aria-label="Close disciplinary record" class="min-h-11 min-w-11 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700" wire:click="closeDetailModal">✕</button>
                 </div>
 
                 <div class="grid gap-4 md:grid-cols-2 text-sm">
@@ -213,8 +260,8 @@
                     </div>
                 </div>
 
-                <div class="mt-6 flex justify-end gap-3">
-                    <button type="button" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" wire:click="closeDetailModal">
+                <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <button type="button" class="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:w-auto" wire:click="closeDetailModal">
                         Close
                     </button>
                 </div>
@@ -223,20 +270,20 @@
     @endif
 
     @if($showApplyModal && $selectedStudent)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-            <div class="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-200">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+            <div class="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl ring-1 ring-slate-200 sm:max-h-[calc(100dvh-2rem)] sm:p-6">
                 <div class="mb-5 flex items-start justify-between gap-4">
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Record sanction</p>
                         <h3 class="mt-2 text-xl font-bold text-slate-900">{{ format_user_name($selectedStudent) }}</h3>
                     </div>
-                    <button type="button" class="text-slate-400 hover:text-slate-600" wire:click="closeApplyModal">✕</button>
+                    <button type="button" aria-label="Close sanction form" class="min-h-11 min-w-11 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700" wire:click="closeApplyModal">✕</button>
                 </div>
 
-                <div class="grid gap-4 md:grid-cols-2">
+                <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                     <label class="block text-sm font-medium text-slate-700">
                         Sanction type
-                        <select wire:model="sanctionType" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
+                        <select wire:model.live="sanctionType" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
                             <option value="repeat_session">Repeat session</option>
                             <option value="course_cancellation">Course cancellation</option>
                             <option value="suspension">Suspension</option>
@@ -274,6 +321,21 @@
                         <input type="date" wire:model="effectiveDate" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
                     </label>
 
+                    @if(in_array($sanctionType, ['suspension', 'rustication'], true))
+                        <label class="block text-sm font-medium text-slate-700">
+                            End date <span class="text-rose-600" aria-hidden="true">*</span>
+                            <input type="date" wire:model="endDate" required aria-describedby="sanction-period-help" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
+                        </label>
+
+                        <label class="block text-sm font-medium text-slate-700">
+                            Resumption session <span class="text-rose-600" aria-hidden="true">*</span>
+                            <input type="text" wire:model="resumptionSession" required aria-describedby="sanction-period-help" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100" placeholder="2026/2027" pattern="\d{4}/\d{4}">
+                        </label>
+                        <p id="sanction-period-help" class="text-xs text-slate-500 md:col-span-2">
+                            Required for suspension and rustication. Enter the session when the student may resume (YYYY/YYYY); it must be after the effective period. The end date cannot be before the effective date.
+                        </p>
+                    @endif
+
                     <label class="block text-sm font-medium text-slate-700 md:col-span-2">
                         Senate reference
                         <input type="text" wire:model="senateRefNo" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100" placeholder="SEN-2026-001">
@@ -297,12 +359,13 @@
                     </label>
                 </div>
 
-                <div class="mt-6 flex justify-end gap-3">
-                    <button type="button" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" wire:click="closeApplyModal">
+                <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <button type="button" class="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:w-auto" wire:click="closeApplyModal">
                         Cancel
                     </button>
-                    <button type="button" class="rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-700" wire:click="applySanction">
-                        Save sanction
+                    <button type="button" wire:loading.attr="disabled" wire:target="applySanction" class="min-h-11 w-full rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto" wire:click="applySanction">
+                        <span wire:loading.remove wire:target="applySanction">Save sanction</span>
+                        <span wire:loading wire:target="applySanction">Saving sanction…</span>
                     </button>
                 </div>
             </div>

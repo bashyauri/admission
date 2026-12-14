@@ -86,6 +86,7 @@ class CarryOverReview extends Component
         $departmentIds = $carryOvers->pluck('user.academicDetail.department_id')->filter()->unique();
         $successors = DepartmentCourse::query()
             ->with('studentCourse')
+            ->where('is_registration_active', true)
             ->whereIn('department_id', $departmentIds)
             ->get()
             ->groupBy('department_id');

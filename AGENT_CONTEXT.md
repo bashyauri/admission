@@ -1136,6 +1136,8 @@ Direct deployment to production without version control.
 - Course-version snapshots and UG snapshot-aware academic reporting
 - Phase 6 undergraduate graduation and student-status workflows, including withdrawal/reinstatement management UI, performance optimizations, and disciplinary audit integration
 - Phase 7 UG disciplinary enforcement
+- Admin-managed, institution-wide course replacement mappings for UG carry-over retakes
+- Admin-controlled course-offering retirement that preserves historical registrations and results
 - Phase 9 TALL stack performance optimizations (Quick Wins, Tasks 9.1–9.7, and StudentStatusManagement candidate query scoping and dropdown caching)
 
 ### In Progress

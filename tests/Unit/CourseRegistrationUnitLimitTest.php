@@ -152,6 +152,35 @@ class CourseRegistrationUnitLimitTest extends TestCase
         $this->assertSame('TST601', $registration->course_code_snapshot);
     }
 
+    public function test_retired_offering_is_hidden_and_cannot_be_registered(): void
+    {
+        $course = StudentCourse::create([
+            'code' => 'BUD271',
+            'title' => 'Retired course',
+            'units' => 3,
+            'student_level_id' => $this->level->id,
+            'semester' => 1,
+        ]);
+        $offering = DepartmentCourse::create([
+            'department_id' => $this->department->id,
+            'student_course_id' => $course->id,
+            'units' => 3,
+        ]);
+        DepartmentCourse::query()->whereKey($offering->id)->update(['is_registration_active' => false]);
+
+        $available = $this->service->getAvailableCourses(
+            $this->department->id,
+            $this->level->id,
+            $this->academicDetail->id,
+            '2024/2025',
+        );
+
+        $this->assertFalse($available->contains('id', $offering->id));
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('no longer open for new registrations');
+        $this->service->registerCourse($this->academicDetail, $offering, '2024/2025');
+    }
+
     /**
      * Test that a registration proceeds when no DepartmentMaxUnit is configured
      * (falls back to no enforcement when getMaxUnits returns 0).
