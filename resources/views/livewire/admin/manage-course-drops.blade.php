@@ -87,7 +87,7 @@
                 <div class="mt-5 p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
                     <p class="text-sm text-amber-800 dark:text-amber-300 font-semibold">Safety Step</p>
                     <p class="text-xs text-amber-700 dark:text-amber-200 mt-1">
-                        Preview first. To execute drop, type <span class="font-semibold">DROP</span> in the confirmation box.
+                        Preview first. To execute a drop with no linked results, type <span class="font-semibold">DROP</span>. If results are linked, review the warning and acknowledge the result deletion too.
                     </p>
                     <div class="mt-3">
                         <input type="text" wire:model.live="confirmationText"
@@ -97,6 +97,20 @@
                             <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
                         @enderror
                     </div>
+                    @if($previewResultCount > 0)
+                        <div class="mt-4 rounded-lg border border-red-300 bg-red-50 p-4 dark:border-red-800 dark:bg-red-950/30" role="alert">
+                            <p class="text-sm font-semibold text-red-800 dark:text-red-200">
+                                Warning: {{ $previewResultCount }} linked result(s) will also be deleted.
+                            </p>
+                            <p class="mt-1 text-sm text-red-700 dark:text-red-300">
+                                Deleting these registrations also removes linked result and carry-over records. This cannot be undone from this page.
+                            </p>
+                            <label class="mt-3 flex cursor-pointer items-start gap-3 text-sm font-medium text-red-900 dark:text-red-100">
+                                <input type="checkbox" wire:model="confirmResultDeletion" class="mt-0.5 rounded border-red-400 text-red-600 focus:ring-red-500">
+                                <span>I understand that the linked results and carry-over records will also be deleted.</span>
+                            </label>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="mt-5 flex flex-wrap items-center gap-3">
@@ -115,6 +129,9 @@
                     </div>
                     <div class="text-sm text-gray-700 dark:text-gray-300">
                         Last Dropped: <span class="font-semibold">{{ $lastDroppedCount }}</span>
+                    </div>
+                    <div class="text-sm text-gray-700 dark:text-gray-300">
+                        Last Linked Results Affected: <span class="font-semibold">{{ $lastDroppedResultCount }}</span>
                     </div>
                 </div>
 
@@ -136,6 +153,7 @@
                                         <th class="px-4 py-3">Department</th>
                                         <th class="px-4 py-3">Course Code</th>
                                         <th class="px-4 py-3">Course Title</th>
+                                        <th class="px-4 py-3">Linked Results</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -146,6 +164,16 @@
                                             <td class="px-4 py-3">{{ $previewRow['department_name'] ?? '-' }}</td>
                                             <td class="px-4 py-3 font-semibold">{{ $previewRow['course_code'] }}</td>
                                             <td class="px-4 py-3">{{ $previewRow['course_title'] }}</td>
+                                            <td class="px-4 py-3">
+                                                @if($previewRow['linked_results_count'] > 0)
+                                                    <span class="font-semibold text-red-700 dark:text-red-300">
+                                                        {{ $previewRow['linked_results_count'] }}
+                                                        ({{ implode(', ', $previewRow['linked_result_statuses']) }})
+                                                    </span>
+                                                @else
+                                                    <span class="text-gray-500">None</span>
+                                                @endif
+                                            </td>
                                         </tr>
                                     @endforeach
                                 </tbody>

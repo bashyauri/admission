@@ -6,6 +6,7 @@ use App\Models\CourseDropAudit;
 use App\Models\Department;
 use App\Models\Programme;
 use App\Models\RegisteredCourse;
+use App\Models\Result;
 use App\Models\StudentLevel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -25,12 +26,28 @@ class ManageCourseDrops extends Component
     public string $confirmationText = '';
 
     public int $previewMatchedCount = 0;
+    public int $previewResultCount = 0;
     public int $lastDroppedCount = 0;
+    public int $lastDroppedResultCount = 0;
+    public bool $confirmResultDeletion = false;
     public array $previewRows = [];
 
     public function mount(): void
     {
         $this->academicSession = (string) config('remita.settings.academic_session', '');
+    }
+
+    public function updated(string $property): void
+    {
+        if (in_array($property, [
+            'academicSession',
+            'courseCodes',
+            'departmentId',
+            'programmeId',
+            'studentLevelId',
+        ], true)) {
+            $this->confirmResultDeletion = false;
+        }
     }
 
     public function previewDrop(): void
@@ -43,8 +60,14 @@ class ManageCourseDrops extends Component
             return;
         }
 
-        $matchedCount = (clone $this->buildMatchingQuery($validated, $codes))->count();
+        $matchingQuery = $this->buildMatchingQuery($validated, $codes);
+        $matchedIds = (clone $matchingQuery)->pluck('registered_courses.id');
+        $matchedCount = $matchedIds->count();
         $this->previewMatchedCount = $matchedCount;
+        $this->previewResultCount = Result::withTrashed()
+            ->whereIn('registered_course_id', $matchedIds)
+            ->count();
+        $this->confirmResultDeletion = false;
         $this->previewRows = $this->getPreviewRows($validated, $codes);
 
         $this->createAudit(
@@ -52,7 +75,8 @@ class ManageCourseDrops extends Component
             courseCodes: $codes,
             matchedCount: $matchedCount,
             droppedCount: 0,
-            validated: $validated
+            validated: $validated,
+            resultsAffectedCount: $this->previewResultCount
         );
 
         $this->alert('info', "Preview complete: {$matchedCount} registration(s) match your filters.");
@@ -70,9 +94,31 @@ class ManageCourseDrops extends Component
             return;
         }
 
-        $droppedCount = DB::transaction(function () use ($validated, $codes): int {
+        $dropOutcome = DB::transaction(function () use ($validated, $codes): array {
             $query = $this->buildMatchingQuery($validated, $codes);
-            $matchedCount = (clone $query)->count();
+            $courseIds = (clone $query)->pluck('registered_courses.id');
+            $matchedCount = $courseIds->count();
+            $linkedResultCount = Result::withTrashed()
+                ->whereIn('registered_course_id', $courseIds)
+                ->count();
+
+            if ($linkedResultCount > 0 && !$this->confirmResultDeletion) {
+                $this->createAudit(
+                    actionType: 'preview',
+                    courseCodes: $codes,
+                    matchedCount: $matchedCount,
+                    droppedCount: 0,
+                    validated: $validated,
+                    resultsAffectedCount: $linkedResultCount
+                );
+
+                return [
+                    'blocked' => true,
+                    'matched' => $matchedCount,
+                    'dropped' => 0,
+                    'results' => $linkedResultCount,
+                ];
+            }
 
             if ($matchedCount === 0) {
                 $this->createAudit(
@@ -83,10 +129,9 @@ class ManageCourseDrops extends Component
                     validated: $validated
                 );
 
-                return 0;
+                return ['blocked' => false, 'matched' => 0, 'dropped' => 0, 'results' => 0];
             }
 
-            $courseIds = (clone $query)->pluck('registered_courses.id');
             $deleted = RegisteredCourse::query()->whereIn('id', $courseIds)->delete();
 
             $this->createAudit(
@@ -94,18 +139,35 @@ class ManageCourseDrops extends Component
                 courseCodes: $codes,
                 matchedCount: $matchedCount,
                 droppedCount: $deleted,
-                validated: $validated
+                validated: $validated,
+                resultsAffectedCount: $linkedResultCount
             );
 
-            return $deleted;
+            return [
+                'blocked' => false,
+                'matched' => $matchedCount,
+                'dropped' => $deleted,
+                'results' => $linkedResultCount,
+            ];
         });
 
-        $this->lastDroppedCount = $droppedCount;
+        if ($dropOutcome['blocked']) {
+            $this->previewMatchedCount = $dropOutcome['matched'];
+            $this->previewResultCount = $dropOutcome['results'];
+            $this->previewRows = $this->getPreviewRows($validated, $codes);
+            $this->alert('warning', "{$dropOutcome['results']} linked result(s) would also be deleted. Review the warning and confirm before continuing.");
+            return;
+        }
+
+        $this->lastDroppedCount = $dropOutcome['dropped'];
+        $this->lastDroppedResultCount = $dropOutcome['results'];
         $this->previewMatchedCount = 0;
+        $this->previewResultCount = 0;
+        $this->confirmResultDeletion = false;
         $this->confirmationText = '';
         $this->previewRows = [];
 
-        $this->alert('success', "Course drop completed. {$droppedCount} registration(s) removed.");
+        $this->alert('success', "Course drop completed. {$dropOutcome['dropped']} registration(s) removed; {$dropOutcome['results']} linked result(s) affected.");
     }
 
     private function rules(): array
@@ -159,7 +221,7 @@ class ManageCourseDrops extends Component
 
     private function getPreviewRows(array $validated, array $codes): array
     {
-        return RegisteredCourse::query()
+        $rows = RegisteredCourse::query()
             ->join('department_courses', 'registered_courses.department_course_id', '=', 'department_courses.id')
             ->join('student_courses', 'department_courses.student_course_id', '=', 'student_courses.id')
             ->join('academic_details', 'registered_courses.academic_detail_id', '=', 'academic_details.id')
@@ -207,9 +269,30 @@ class ManageCourseDrops extends Component
                 ];
             })
             ->all();
+
+        $resultsByRegistration = Result::withTrashed()
+            ->whereIn('registered_course_id', collect($rows)->pluck('id'))
+            ->get(['registered_course_id', 'status'])
+            ->groupBy('registered_course_id');
+
+        return collect($rows)
+            ->map(static function (array $row) use ($resultsByRegistration): array {
+                $results = $resultsByRegistration->get($row['id'], collect());
+                $row['linked_results_count'] = $results->count();
+                $row['linked_result_statuses'] = $results->pluck('status')->filter()->unique()->values()->all();
+                return $row;
+            })
+            ->all();
     }
 
-    private function createAudit(string $actionType, array $courseCodes, int $matchedCount, int $droppedCount, array $validated): void
+    private function createAudit(
+        string $actionType,
+        array $courseCodes,
+        int $matchedCount,
+        int $droppedCount,
+        array $validated,
+        int $resultsAffectedCount = 0
+    ): void
     {
         CourseDropAudit::query()->create([
             'admin_user_id' => Auth::id(),
@@ -223,7 +306,10 @@ class ManageCourseDrops extends Component
             'matched_count' => $matchedCount,
             'dropped_count' => $droppedCount,
             'action_type' => $actionType,
-            'note' => $validated['note'] ?? null,
+            'note' => trim(implode(' ', array_filter([
+                trim((string) ($validated['note'] ?? '')),
+                $resultsAffectedCount > 0 ? "Linked results affected: {$resultsAffectedCount}." : '',
+            ]))) ?: null,
         ]);
     }
 
