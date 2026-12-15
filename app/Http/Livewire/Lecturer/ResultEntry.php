@@ -624,7 +624,9 @@ class ResultEntry extends Component
         $studentCourse = $allocation?->departmentCourse?->studentCourse ?? null;
         $courseCode = $studentCourse->code ?? 'Course';
         $session = $allocation?->academic_session ?? $this->selectedSession;
-        $fileName = 'Result_Template_' . str_replace(' ', '_', $courseCode) . '_' . str_replace('/', '-', $session) . '.csv';
+        $safeCourseCode = str_replace(['/', '\\'], '-', trim((string) $courseCode));
+        $safeSession = str_replace(['/', '\\'], '-', trim((string) $session));
+        $fileName = 'Result_Template_' . str_replace(' ', '_', $safeCourseCode) . '_' . $safeSession . '.csv';
         $students = $this->fetchStudents($allocation);
         return Excel::download(new ResultTemplateExport($students, $this->maxCa, $this->maxExam), $fileName);
     }
