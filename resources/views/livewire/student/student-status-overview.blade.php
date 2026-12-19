@@ -14,6 +14,9 @@
             <p class="text-xs font-bold uppercase tracking-wider text-rose-700">Your current status</p>
             <h2 class="mt-1 text-lg font-extrabold text-rose-900">{{ strtoupper($currentStatus->status->label()) }}</h2>
             <p class="mt-2 text-sm text-rose-900">Effective {{ $currentStatus->effective_date?->format('d F Y') ?? 'date not recorded' }} for {{ $currentStatus->academic_session }}.</p>
+            @if($currentStatus->status->isDeferred() && $currentStatus->end_date)
+                <p class="mt-1 text-sm text-rose-900">Approved through {{ $currentStatus->end_date->format('d F Y') }}.</p>
+            @endif
             @if($currentStatus->senate_reference)<p class="mt-1 text-sm text-rose-900">Senate reference: {{ $currentStatus->senate_reference }}</p>@endif
             <p class="mt-2 text-sm text-rose-800">Previously released results, transcripts, and payment history remain available. New academic actions are limited while this status is current.</p>
         </section>
@@ -21,7 +24,7 @@
         <section role="status" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-soft-xl">
             <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Your current status</p>
             <h2 class="mt-1 text-lg font-extrabold text-emerald-900">{{ $currentStatus?->status?->label() ?? 'Active' }}</h2>
-            <p class="mt-2 text-sm text-emerald-800">No current withdrawal status is restricting your undergraduate academic activity.</p>
+            <p class="mt-2 text-sm text-emerald-800">No current institutional status is restricting your undergraduate academic activity.</p>
         </section>
     @endif
 
@@ -58,7 +61,7 @@
                 <li class="relative">
                     <span class="absolute -left-[26px] top-1.5 h-3 w-3 rounded-full border-2 border-white {{ $record->status->isActive() ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
                     <div class="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-                        <div><h3 class="text-sm font-bold text-slate-800">{{ $record->status->label() }}</h3><p class="text-xs text-slate-500">{{ $record->academic_session }}{{ $record->semester ? ' · Semester ' . $record->semester : '' }} · Effective {{ $record->effective_date?->format('d M Y') ?? 'date unavailable' }}</p></div>
+                        <div><h3 class="text-sm font-bold text-slate-800">{{ $record->status->label() }}</h3><p class="text-xs text-slate-500">{{ $record->academic_session }}{{ $record->semester ? ' · Semester ' . $record->semester : '' }} · Effective {{ $record->effective_date?->format('d M Y') ?? 'date unavailable' }}{{ $record->end_date ? ' · Through ' . $record->end_date->format('d M Y') : '' }}</p></div>
                         <span class="w-fit rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-600">{{ str_replace('_', ' ', (string) $record->senate_decision) }}</span>
                     </div>
                     @if($record->reason)<p class="mt-2 text-xs text-slate-600">{{ $record->reason }}</p>@endif

@@ -8,6 +8,7 @@ enum StudentStatusType: string
     case VOLUNTARY = 'voluntary';
     case MEDICAL = 'medical';
     case DISCIPLINARY = 'disciplinary';
+    case DEFERMENT = 'deferment';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum StudentStatusType: string
             self::VOLUNTARY => 'Voluntary',
             self::MEDICAL => 'Medical',
             self::DISCIPLINARY => 'Disciplinary',
+            self::DEFERMENT => 'Deferment',
         };
     }
 

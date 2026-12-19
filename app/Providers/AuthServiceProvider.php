@@ -47,6 +47,7 @@ class AuthServiceProvider extends ServiceProvider
             'student-status.reinstate-on-behalf-of-senate' => 'reinstateOnBehalfOfSenate',
             'student-status.process-voluntary' => 'processVoluntary',
             'student-status.process-medical' => 'processMedical',
+            'student-status.process-deferment' => 'processDeferment',
             'student-status.process-disciplinary' => 'processDisciplinary',
             'student-status.request-reinstatement' => 'requestReinstatement',
             'student-status.review-department-reinstatement' => 'reviewDepartmentReinstatement',

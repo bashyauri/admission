@@ -10,6 +10,7 @@ enum StudentStatus: string
     case ACADEMIC_WITHDRAWAL_UNIVERSITY = 'academic_withdrawal_university';
     case ACADEMIC_WITHDRAWAL_PROGRAM = 'academic_withdrawal_program';
     case MEDICAL_WITHDRAWAL = 'medical_withdrawal';
+    case DEFERRED = 'deferred';
     case SUSPENDED = 'suspended';
     case EXPELLED = 'expelled';
     case REINSTATED = 'reinstated';
@@ -23,6 +24,7 @@ enum StudentStatus: string
             self::ACADEMIC_WITHDRAWAL_UNIVERSITY => 'Withdrawn from University',
             self::ACADEMIC_WITHDRAWAL_PROGRAM => 'Withdrawn from Program',
             self::MEDICAL_WITHDRAWAL => 'Medical Withdrawal',
+            self::DEFERRED => 'Deferred',
             self::SUSPENDED => 'Suspended',
             self::EXPELLED => 'Expelled',
             self::REINSTATED => 'Reinstated',

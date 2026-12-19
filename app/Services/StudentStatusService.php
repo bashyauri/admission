@@ -682,6 +682,66 @@ class StudentStatusService
     // Current Status Query
     // =========================================================================
 
+    /** Record an authorized deferment as an auditable institutional status event. */
+    public function processDeferment(
+        User $user,
+        string $reason,
+        string $academicSession,
+        string $effectiveDate,
+        string $endDate,
+        string $reference,
+        ?User $processedBy = null,
+    ): StudentStatusRecord {
+        if (!$user->isUndergraduate()) {
+            throw new \InvalidArgumentException('Deferment processing is only applicable to undergraduate students.');
+        }
+        $user->loadMissing('academicDetail');
+        $processedBy = $this->authorizeStatusAction('process-deferment', $processedBy, $user);
+        if (!$this->isValidAcademicSession($academicSession)) {
+            throw new \InvalidArgumentException('Enter an academic session in YYYY/YYYY format.');
+        }
+        if (!$this->isValidSenateReference($reference)) {
+            throw new \InvalidArgumentException('Enter a valid approval reference.');
+        }
+        $effective = Carbon::parse($effectiveDate)->startOfDay();
+        $end = Carbon::parse($endDate)->startOfDay();
+        if ($end->lessThan($effective)) {
+            throw new \InvalidArgumentException('The deferment end date cannot be before its effective date.');
+        }
+
+        return DB::transaction(function () use ($user, $reason, $academicSession, $effective, $end, $reference, $processedBy) {
+            if (!$this->isAcademicallyActive($user, $effective)) {
+                throw new \InvalidArgumentException('This student already has an inactive status during the selected deferment period.');
+            }
+            $this->closePreviousActiveStatus($user->id, $effective, $processedBy, 'ACTIVE_STATUS_CLOSED_FOR_DEFERMENT');
+            $record = StudentStatusRecord::create([
+                'user_id' => $user->id,
+                'academic_detail_id' => $user->academicDetail?->id,
+                'status' => StudentStatus::DEFERRED,
+                'status_type' => StudentStatusType::DEFERMENT,
+                'reason_code' => 'APPROVED_DEFERMENT',
+                'reason' => $reason,
+                'academic_session' => $academicSession,
+                'effective_date' => $effective->toDateString(),
+                'end_date' => $end->toDateString(),
+                'senate_decision' => self::WORKFLOW_SENATE_APPROVED,
+                'senate_reference' => $reference,
+                'senate_decision_date' => now()->toDateString(),
+                'reinstatement_eligible' => false,
+                'processed_by' => $processedBy->id,
+            ]);
+            $this->writeStatusAudit($user, $record, 'DEFERMENT_APPROVED', $processedBy, [
+                'new_status' => $record->status,
+                'reason' => $reason,
+                'senate_reference' => $reference,
+                'effective_date' => $effective->toDateString(),
+                'end_date' => $end->toDateString(),
+            ]);
+
+            return $record;
+        });
+    }
+
     /** Create an authoritative, Senate-approved disciplinary status event for a UG student. */
     public function processDisciplinaryStatus(
         User $user,

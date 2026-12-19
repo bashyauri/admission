@@ -15,6 +15,7 @@ class StudentStatusPolicy
                 'student_status.view',
                 'student_status.record_senate_approved_withdrawal',
                 'student_status.reinstate_on_behalf_of_senate',
+                'student_status.process_deferment',
             ])->exists();
     }
 
@@ -24,7 +25,8 @@ class StudentStatusPolicy
             || (string) $actor->id === (string) $student->id
             || $this->hasCapabilityForStudent($actor, 'student_status.view', $student)
             || $this->hasCapabilityForStudent($actor, 'student_status.record_senate_approved_withdrawal', $student)
-            || $this->hasCapabilityForStudent($actor, 'student_status.reinstate_on_behalf_of_senate', $student);
+            || $this->hasCapabilityForStudent($actor, 'student_status.reinstate_on_behalf_of_senate', $student)
+            || $this->hasCapabilityForStudent($actor, 'student_status.process_deferment', $student);
     }
 
     public function viewAudit(User $actor): bool
@@ -51,6 +53,12 @@ class StudentStatusPolicy
     {
         return $student->isUndergraduate()
             && ($actor->isAdmin() || $this->hasCapabilityForStudent($actor, 'student_status.record_senate_approved_withdrawal', $student));
+    }
+
+    public function processDeferment(User $actor, User $student): bool
+    {
+        return $student->isUndergraduate()
+            && ($actor->isAdmin() || $this->hasCapabilityForStudent($actor, 'student_status.process_deferment', $student));
     }
 
     public function reinstateOnBehalfOfSenate(User $actor, User $student): bool

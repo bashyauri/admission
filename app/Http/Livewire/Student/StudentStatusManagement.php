@@ -30,6 +30,7 @@ class StudentStatusManagement extends Component
     public string $studentSearch = '';
     public ?string $selectedStudentId = null;
     public string $withdrawalType = 'academic';
+    public string $studentAction = 'withdrawal';
     public string $reasonCode = 'CONSECUTIVE_PROBATION';
     public string $reason = '';
     public string $academicSession = '';
@@ -57,6 +58,10 @@ class StudentStatusManagement extends Component
     public string $delegatedReinstatementReference = '';
     public string $delegatedReinstatementDate = '';
     public string $delegatedReinstatementReason = '';
+    public string $defermentReason = '';
+    public string $defermentReference = '';
+    public string $defermentStartDate = '';
+    public string $defermentEndDate = '';
 
     protected $paginationTheme = 'tailwind';
 
@@ -65,6 +70,7 @@ class StudentStatusManagement extends Component
         Gate::authorize('student-status.view-any');
         $this->academicSession = app(AcademicSessionService::class)->getAcademicSession(Auth::user());
         $this->effectiveDate = now()->toDateString();
+        $this->defermentStartDate = now()->toDateString();
         $this->senateDecisionDate = '';
         $this->delegatedReinstatementDate = now()->toDateString();
     }
@@ -79,6 +85,10 @@ class StudentStatusManagement extends Component
         $student = $this->visibleStudentsQuery()->findOrFail($studentId);
         Gate::authorize('student-status.view', $student);
         $this->selectedStudentId = (string) $student->id;
+        $canTakeWithdrawalAction = Gate::allows('student-status.recommend', $student)
+            || Gate::allows('student-status.process-voluntary', $student)
+            || Gate::allows('student-status.process-medical', $student);
+        $this->studentAction = $canTakeWithdrawalAction ? 'withdrawal' : 'deferment';
         $this->senateReference = '';
         $this->senateDecisionDate = '';
         $this->withdrawalType = Gate::allows('student-status.recommend', $student)
@@ -89,6 +99,45 @@ class StudentStatusManagement extends Component
     public function clearSelectedStudent(): void
     {
         $this->selectedStudentId = null;
+    }
+
+    public function updatedStudentAction(): void
+    {
+        $this->showStatusConfirmation = false;
+        $this->resetValidation();
+    }
+
+    public function recordDeferment(): void
+    {
+        $this->validate([
+            'selectedStudentId' => ['required', 'exists:users,id'],
+            'academicSession' => ['required', 'regex:/^\\d{4}\\/\\d{4}$/'],
+            'defermentReason' => ['required', 'string', 'max:2000'],
+            'defermentReference' => ['required', 'string', 'max:100'],
+            'defermentStartDate' => ['required', 'date'],
+            'defermentEndDate' => ['required', 'date', 'after_or_equal:defermentStartDate'],
+        ]);
+        $student = $this->visibleStudentsQuery()->findOrFail($this->selectedStudentId);
+        Gate::authorize('student-status.process-deferment', $student);
+
+        try {
+            app(StudentStatusService::class)->processDeferment(
+                user: $student,
+                reason: $this->defermentReason,
+                academicSession: $this->academicSession,
+                effectiveDate: $this->defermentStartDate,
+                endDate: $this->defermentEndDate,
+                reference: $this->defermentReference,
+                processedBy: Auth::user(),
+            );
+            $this->reset(['defermentReason', 'defermentReference', 'defermentEndDate']);
+            $this->selectedStudentId = (string) $student->id;
+            $this->alert('success', 'Deferment recorded. Academic activity is blocked for the approved period.');
+        } catch (AuthorizationException $exception) {
+            throw $exception;
+        } catch (\InvalidArgumentException $exception) {
+            $this->addError('defermentReason', $exception->getMessage());
+        }
     }
 
     public function beginDelegatedReinstatement(): void
@@ -417,7 +466,7 @@ class StudentStatusManagement extends Component
 
         if (!$actor->isAdmin()) {
             $scopes = $actor->capabilities()
-                ->whereIn('capability', ['student_status.view', 'student_status.record_senate_approved_withdrawal', 'student_status.reinstate_on_behalf_of_senate'])
+                ->whereIn('capability', ['student_status.view', 'student_status.record_senate_approved_withdrawal', 'student_status.reinstate_on_behalf_of_senate', 'student_status.process_deferment'])
                 ->pluck('department_id');
 
             if (!$scopes->contains(null)) {
@@ -556,7 +605,7 @@ class StudentStatusManagement extends Component
         $actor = Auth::user();
         if (!$actor->isAdmin()) {
             $scopes = $actor->capabilities()
-                ->whereIn('capability', ['student_status.view', 'student_status.record_senate_approved_withdrawal', 'student_status.reinstate_on_behalf_of_senate'])
+                ->whereIn('capability', ['student_status.view', 'student_status.record_senate_approved_withdrawal', 'student_status.reinstate_on_behalf_of_senate', 'student_status.process_deferment'])
                 ->pluck('department_id');
             if (!$scopes->contains(null)) {
                 $departmentIds = $scopes->filter()->values();

@@ -4,7 +4,7 @@
         <div class="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
                 <h1 class="text-xl font-bold text-slate-800">Student Status Management</h1>
-                <p class="mt-1 max-w-3xl text-sm text-slate-500">Review authoritative status and history, manage withdrawal recommendations, record Senate decisions, and process reinstatement reviews.</p>
+                <p class="mt-1 max-w-3xl text-sm text-slate-500">Review authoritative status and history, manage deferment and withdrawal decisions, and process reinstatement reviews.</p>
             </div>
             @if(auth()->user()->canActAsExamOfficer())
                 <a href="{{ route('exam-officer.withdrawal-ledger') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-soft-xs hover:bg-slate-50 hover:text-violet-700 transition">
@@ -259,9 +259,58 @@
                 {{-- Tab 1: Student Overview & Action Form --}}
                 <div x-show="tab === 'overview'" x-transition class="space-y-6">
                     @if($selectedStudent && $selectedStudent->isUndergraduate() && $selectedStudent->academicDetail && $currentStatus?->status?->isActive() !== false)
-                        @if(Gate::allows('student-status.recommend', $selectedStudent) || Gate::allows('student-status.process-voluntary', $selectedStudent) || Gate::allows('student-status.process-medical', $selectedStudent))
+                        @if(Gate::allows('student-status.recommend', $selectedStudent) || Gate::allows('student-status.process-voluntary', $selectedStudent) || Gate::allows('student-status.process-medical', $selectedStudent) || Gate::allows('student-status.process-deferment', $selectedStudent))
                             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft-xl sm:p-6">
-                                <h2 class="text-base font-bold text-slate-800">{{ auth()->user()?->isAdmin() ? 'Record a Senate-Approved Decision' : 'Create Student Withdrawal Recommendation' }}</h2>
+                                <h2 class="text-base font-bold text-slate-800">Student Action Form</h2>
+                                <p class="mt-1 text-xs text-slate-500">Choose the status action for {{ format_user_name($selectedStudent) }}.</p>
+                                <div class="mt-5 max-w-xl">
+                                    <label for="student-action" class="mb-1 block text-xs font-semibold text-slate-700">Action</label>
+                                    <select id="student-action" wire:model.live="studentAction" class="h-11 w-full rounded-xl border-slate-200 text-sm focus:border-violet-500 focus:ring-violet-300">
+                                        @if(Gate::allows('student-status.recommend', $selectedStudent) || Gate::allows('student-status.process-voluntary', $selectedStudent) || Gate::allows('student-status.process-medical', $selectedStudent))
+                                            <option value="withdrawal">{{ auth()->user()?->isAdmin() ? 'Record a Senate-approved withdrawal' : 'Create a withdrawal recommendation' }}</option>
+                                        @endif
+                                        @can('student-status.process-deferment', $selectedStudent)<option value="deferment">Record approved deferment</option>@endcan
+                                    </select>
+                                </div>
+                                @if($studentAction === 'deferment' && Gate::allows('student-status.process-deferment', $selectedStudent))
+                                    <div class="mt-5 rounded-xl border border-violet-200 bg-violet-50/60 p-4 sm:p-5">
+                                        <h3 class="text-sm font-bold text-violet-950">Record approved deferment</h3>
+                                        <p class="mt-1 text-xs leading-5 text-violet-800">Enter the Senate approval reference and approved dates. Academic activity will be blocked while the deferment is active.</p>
+                                        <form wire:submit.prevent="recordDeferment" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                            <div>
+                                                <label for="deferment-session" class="mb-1 block text-xs font-semibold text-slate-700">Academic Session</label>
+                                                <input id="deferment-session" wire:model="academicSession" placeholder="2026/2027" class="h-11 w-full rounded-xl border-slate-200 text-sm focus:border-violet-500 focus:ring-violet-300">
+                                                @error('academicSession') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                                            </div>
+                                            <div>
+                                                <label for="deferment-reference" class="mb-1 block text-xs font-semibold text-slate-700">Senate Approval Reference</label>
+                                                <input id="deferment-reference" wire:model="defermentReference" placeholder="SEN-2026-104" class="h-11 w-full rounded-xl border-slate-200 text-sm focus:border-violet-500 focus:ring-violet-300">
+                                                @error('defermentReference') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                                            </div>
+                                            <div>
+                                                <label for="deferment-start" class="mb-1 block text-xs font-semibold text-slate-700">Effective Date</label>
+                                                <input id="deferment-start" type="date" wire:model="defermentStartDate" class="h-11 w-full rounded-xl border-slate-200 text-sm focus:border-violet-500 focus:ring-violet-300">
+                                                @error('defermentStartDate') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                                            </div>
+                                            <div>
+                                                <label for="deferment-end" class="mb-1 block text-xs font-semibold text-slate-700">Approved End Date</label>
+                                                <input id="deferment-end" type="date" wire:model="defermentEndDate" class="h-11 w-full rounded-xl border-slate-200 text-sm focus:border-violet-500 focus:ring-violet-300">
+                                                @error('defermentEndDate') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                                            </div>
+                                            <div class="sm:col-span-2">
+                                                <label for="deferment-reason" class="mb-1 block text-xs font-semibold text-slate-700">Reason</label>
+                                                <textarea id="deferment-reason" wire:model="defermentReason" rows="3" class="w-full rounded-xl border-slate-200 text-sm focus:border-violet-500 focus:ring-violet-300"></textarea>
+                                                @error('defermentReason') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                                            </div>
+                                            <div class="sm:col-span-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                                <button type="submit" wire:loading.attr="disabled" wire:target="recordDeferment" class="min-h-11 w-full rounded-xl bg-violet-700 px-5 py-2.5 text-sm font-bold text-white shadow-soft-xs hover:bg-violet-800 disabled:cursor-wait disabled:opacity-60 sm:w-auto">
+                                                    <span wire:loading.remove wire:target="recordDeferment">Record Deferment</span>
+                                                    <span wire:loading wire:target="recordDeferment">Recording…</span>
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                @elseif($studentAction === 'withdrawal')
                                 @if(auth()->user()?->isAdmin())
                                     <p class="mt-1 text-xs text-slate-500">For academic withdrawals, enter the verified Senate reference and decision date to record an already-approved Senate decision atomically in one step.</p>
                                 @else
@@ -373,6 +422,7 @@
                                             </button>
                                         </div>
                                     </div>
+                                @endif
                                 @endif
                             </div>
                         @endif

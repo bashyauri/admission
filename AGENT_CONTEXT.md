@@ -1136,6 +1136,7 @@ Direct deployment to production without version control.
 - Course-version snapshots and UG snapshot-aware academic reporting
 - Phase 6 undergraduate graduation and student-status workflows, including withdrawal/reinstatement management UI, performance optimizations, and disciplinary audit integration
 - Phase 7 UG disciplinary enforcement
+- Undergraduate deferment is recorded in the Student Status Management workflow as an authorized, Senate-referenced, time-bounded status. While effective it blocks status-gated academic activity and is excluded from active cohorts; after its end date, prior active eligibility resumes while the status history remains.
 - Admin-managed, institution-wide course replacement mappings for UG carry-over retakes
 - Admin-controlled course-offering retirement that preserves historical registrations and results
 - Phase 9 TALL stack performance optimizations (Quick Wins, Tasks 9.1–9.7, and StudentStatusManagement candidate query scoping and dropdown caching)

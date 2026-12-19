@@ -286,8 +286,8 @@ class ResultReportingService
         $currentStatuses = $statusService->getCurrentStatuses($studentIds);
 
         // Keep a student's withdrawal-session results in that session's
-        // historical broadsheet, but omit them from later-session cohort
-        // reports unless a subsequent Senate-approved reinstatement exists.
+        // historical broadsheet. Omit prior withdrawals and currently active
+        // deferments from later/current active-cohort broadsheets.
         $withdrawnBeforeSessionIds = $statusesForSession
             ->filter(fn (StudentStatusRecord $status): bool =>
                 $status->status?->isWithdrawn() === true
@@ -295,9 +295,18 @@ class ResultReportingService
             )
             ->keys();
 
-        if ($withdrawnBeforeSessionIds->isNotEmpty()) {
+        $currentlyDeferredIds = $currentStatuses
+            ->filter(fn (StudentStatusRecord $status): bool =>
+                $status->status === StudentStatus::DEFERRED
+                && $status->academic_session <= $session
+            )
+            ->keys();
+
+        $excludedCohortIds = $withdrawnBeforeSessionIds->merge($currentlyDeferredIds)->unique();
+
+        if ($excludedCohortIds->isNotEmpty()) {
             $students = $students
-                ->reject(fn (User $student): bool => $withdrawnBeforeSessionIds->contains((string) $student->id))
+                ->reject(fn (User $student): bool => $excludedCohortIds->contains((string) $student->id))
                 ->values();
             $studentIds = $students->pluck('id')->all();
         }
@@ -1123,6 +1132,17 @@ public function getCohortProgressionBroadsheet(array $filters): array
     })->values();
 
     $studentIds = $students->pluck('id')->all();
+    $statusService = $this->studentStatusService ??= app(StudentStatusService::class);
+    $cohortStatuses = $statusService->getCurrentStatuses($studentIds);
+    $deferredIds = $cohortStatuses
+        ->filter(fn (StudentStatusRecord $status): bool => $status->status === StudentStatus::DEFERRED)
+        ->keys();
+    if ($deferredIds->isNotEmpty()) {
+        $students = $students
+            ->reject(fn (User $student): bool => $deferredIds->contains((string) $student->id))
+            ->values();
+        $studentIds = $students->pluck('id')->all();
+    }
 
     $releasedOnly = !empty($filters['released_only']) || !empty($filters['final']);
 
@@ -1186,8 +1206,6 @@ public function getCohortProgressionBroadsheet(array $filters): array
         ->get()
         ->groupBy('user_id');
 
-    $statusService = $this->studentStatusService ??= app(StudentStatusService::class);
-    $cohortStatuses = $statusService->getCurrentStatuses($studentIds);
     $disciplinaryActions = DisciplinaryAction::query()
         ->whereIn('user_id', $studentIds)
         ->where('is_active', true)
