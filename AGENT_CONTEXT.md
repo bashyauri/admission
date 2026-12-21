@@ -791,6 +791,9 @@ The university operates under the following mandatory academic standing and degr
 - `/senate-corrections` is a standalone authenticated, verified route protected by `senate_grade_correction`, so an explicitly authorized staff member can use it regardless of account role. Its course-of-study/department filter is limited to the user's granted department scope.
 - The correction service independently enforces the capability and its department scope against the student's course-of-study department; scoped access includes shared course results such as GST. The capability management UI excludes student and applicant accounts.
 
+### Historical Course Registration Approval Route
+- `/historical-course-registration-approval` is a standalone authenticated, verified route protected by `historical_course_registration.approve`. The service rechecks capability and department scope, supports undergraduate records only, and appends the registration plus an immutable approval audit row for the original session. The session selector uses recorded registrations, results, lecturer allocations, and the current session setting. It never edits or deletes an existing registration or changes the result approval chain.
+
 ---
 
 ## Backend Architecture
@@ -1134,6 +1137,7 @@ Direct deployment to production without version control.
 - O-level result management
 - UG result entry, Coordinator review, Exam Officer release, student result viewing, transcripts, reports, and workflow notifications
 - Course-version snapshots and UG snapshot-aware academic reporting
+- Authorized historical UG course-registration correction with verified snapshots, immutable approval audit, and original-session course history/result-entry integration
 - Phase 6 undergraduate graduation and student-status workflows, including withdrawal/reinstatement management UI, performance optimizations, and disciplinary audit integration
 - Phase 7 UG disciplinary enforcement
 - Undergraduate deferment is recorded in the Student Status Management workflow as an authorized, Senate-referenced, time-bounded status. While effective it blocks status-gated academic activity and is excluded from active cohorts; after its end date, prior active eligibility resumes while the status history remains.

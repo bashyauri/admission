@@ -57,6 +57,7 @@ class ManageUserCapabilities extends Component
         'disciplinary_actions.manage' => ['label' => 'Manage Disciplinary Actions', 'description' => 'Apply and resolve Senate-approved disciplinary sanctions for undergraduate students'],
         'senate_grade_correction' => ['label' => 'Senate Grade Correction', 'description' => 'Apply individually verified Senate-authorized corrections to released undergraduate results in the assigned department'],
         'senate_bulk_grade_correction' => ['label' => 'Senate Bulk Grade Correction', 'description' => 'Apply a verified Senate mark adjustment to a filtered undergraduate cohort, with per-result audit records'],
+        'historical_course_registration.approve' => ['label' => 'Approve Historical Course Registration', 'description' => 'Authorize an evidence-backed undergraduate registration correction for a specific student and session'],
         'student_status.request_reinstatement' => ['label' => 'Request Reinstatement', 'description' => 'Submit a reinstatement request for a student'],
         'student_status.reinstatement.department_review' => ['label' => 'Review Reinstatement (Department)', 'description' => 'Complete the department reinstatement review'],
         'student_status.reinstatement.faculty_review' => ['label' => 'Review Reinstatement (Faculty)', 'description' => 'Complete the faculty reinstatement review'],
@@ -154,7 +155,7 @@ class ManageUserCapabilities extends Component
     {
         $this->validate();
 
-        if (in_array($this->capability, ['senate_grade_correction', 'senate_bulk_grade_correction', 'student_status.reinstate_on_behalf_of_senate', 'student_status.process_deferment'], true)) {
+        if (in_array($this->capability, ['senate_grade_correction', 'senate_bulk_grade_correction', 'historical_course_registration.approve', 'student_status.reinstate_on_behalf_of_senate', 'student_status.process_deferment'], true)) {
             $target = User::query()->findOrFail($this->selectedUserId);
             if (in_array(strtolower((string) $target->role), ['student', 'applicant', 'graduate'], true)) {
                 $this->addError('selectedUserId', 'This capability can only be assigned to a staff account.');

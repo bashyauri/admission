@@ -686,8 +686,13 @@
                                     @endif
                                 @endforeach
 
+                                <div class="sm:col-span-2 border-t border-slate-100 pt-3 mt-1">
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Other Academic Permissions</h4>
+                                    <p class="text-[11px] text-slate-500 mt-1">Assign specialized academic actions separately from standard staff roles.</p>
+                                </div>
+
                                 @foreach($capabilityOptions as $value => $option)
-                                    @if(in_array($value, ['disciplinary_actions.manage', 'senate_grade_correction', 'senate_bulk_grade_correction'], true))
+                                    @if(in_array($value, ['disciplinary_actions.manage', 'senate_grade_correction', 'senate_bulk_grade_correction', 'historical_course_registration.approve'], true))
                                         @php($isSenateCorrectionCapability = str_starts_with($value, 'senate_'))
                                         <label class="relative flex items-start p-3 rounded-xl border cursor-pointer transition {{ $capability === $value ? ($isSenateCorrectionCapability ? 'border-fuchsia-600 bg-fuchsia-50/50 ring-1 ring-fuchsia-600' : 'border-rose-600 bg-rose-50/50 ring-1 ring-rose-600') : 'border-slate-200 hover:bg-slate-50/60' }}">
                                             <input type="radio" wire:model="capability" value="{{ $value }}" class="mt-0.5 mr-3 {{ $isSenateCorrectionCapability ? 'text-fuchsia-600 focus:ring-fuchsia-500' : 'text-rose-600 focus:ring-rose-500' }}" />

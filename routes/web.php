@@ -125,6 +125,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Livewire\Transactions\PostutmeScreeningInvoice;
 use App\Http\Livewire\Student\StudentStatusManagement;
 use App\Http\Livewire\Pages\Notifications;
+use App\Http\Livewire\HistoricalCourseRegistrationApproval;
 
 /*
 |--------------------------------------------------------------------------
@@ -144,6 +145,10 @@ Route::middleware(['auth', 'verified', 'capability:senate_grade_correction'])
 Route::middleware(['auth', 'verified', 'capability:senate_bulk_grade_correction'])
     ->get('/senate-corrections/bulk', SenateBulkGradeCorrection::class)
     ->name('senate-corrections.bulk');
+
+Route::middleware(['auth', 'verified', 'capability:historical_course_registration.approve'])
+    ->get('/historical-course-registration-approval', HistoricalCourseRegistrationApproval::class)
+    ->name('historical-course-registration-approval');
 
 Route::get('/', [WelcomeController::class, 'index'])->name('home');
 
