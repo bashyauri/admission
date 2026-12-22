@@ -329,7 +329,13 @@ class ResultReportingService
         // 2. Fetch all Results for these students in this session (across both semesters for full session broadsheet)
         $resultsQuery = Result::with(['departmentCourse.studentCourse', 'registeredCourse', 'senateGradeCorrections'])
             ->whereIn('user_id', $studentIds)
-            ->where('academic_session', $session);
+            ->where('academic_session', $session)
+            // A registration or draft placeholder is not an SR4 exam result.
+            // Keep scored attempts and explicit absences only.
+            ->where(function ($query) {
+                $query->whereNotNull('exam_score')
+                    ->orWhere('remarks', 'Absent');
+            });
 
         if ($releasedOnly) {
             $resultsQuery->where('status', 'released');
@@ -349,6 +355,12 @@ class ResultReportingService
         }
 
         $results = $resultsQuery->get();
+        $studentsWithExamRecords = $results->pluck('user_id')
+            ->unique()
+            ->mapWithKeys(fn ($id) => [(string) $id => true]);
+        $students = $students
+            ->filter(fn (User $student): bool => $studentsWithExamRecords->has((string) $student->id))
+            ->values();
 
         $stageSummary = [
             'pending' => 0,
@@ -545,7 +557,9 @@ class ResultReportingService
             $courseBreakdownItems = [];
             foreach ($resultsByCode as $code => $res) {
                 $units = $courseSnapshotService->units($res);
-                $grade = $res->grade ?? ($res->total_score !== null ? $this->gradeCalculator->calculateGrade((float) $res->total_score) : 'F');
+                $grade = $res->remarks === 'Absent'
+                    ? 'ABS'
+                    : ($res->grade ?? ($res->total_score !== null ? $this->gradeCalculator->calculateGrade((float) $res->total_score) : 'F'));
                 $courseBreakdownItems[] = "{$code} - {$units} - {$grade}";
             }
 

@@ -71,10 +71,11 @@
                         @if($selectedDepartmentId !== 'all')
                             <div class="flex items-center gap-2">
                                 <a
-                                    href="{{ route('exam-officer.senate-broadsheet', [
+                                    href="{{ route('exam-officer.broadsheet', [
                                         'department' => $selectedDepartmentId,
                                         'session' => str_replace('/', '-', $selectedSession),
-                                        'semester' => $selectedSemester
+                                        'semester' => $selectedSemester,
+                                        'official' => 0
                                     ]) }}"
                                     target="_blank"
                                     class="px-4 py-2 text-xs font-bold text-white uppercase bg-slate-900 rounded-lg shadow hover:bg-slate-800 transition inline-flex items-center gap-1.5"

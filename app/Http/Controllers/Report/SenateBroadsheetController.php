@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Report;
 
 use App\Http\Controllers\Controller;
 use App\Models\Department;
+use App\Models\Result;
+use App\Services\AcademicLevelService;
 use App\Services\ResultReportingService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,6 +17,25 @@ class SenateBroadsheetController extends Controller
     public function __construct(
         protected ResultReportingService $reportingService
     ) {}
+
+    public function index(Request $request, AcademicLevelService $levels): View
+    {
+        $departments = Department::query()->orderBy('name')->get(['id', 'name']);
+        $sessions = Result::query()->whereNotNull('academic_session')->distinct()->orderByDesc('academic_session')->pluck('academic_session');
+        $levelOptions = $levels->undergraduateLevelOptions();
+
+        $departmentId = $request->integer('department');
+        $session = trim((string) $request->query('session', ''));
+        $semester = trim((string) $request->query('semester', ''));
+        $level = $request->integer('level') ?: null;
+        $releasedOnly = $request->boolean('official');
+
+        if ($request->boolean('print') && $departmentId && $session !== '') {
+            return $this->buildBroadsheet($request, $departmentId, $session, $semester ?: null, $level, releasedOnly: $releasedOnly);
+        }
+
+        return view('reports.exam-officer-broadsheet', compact('departments', 'sessions', 'levelOptions', 'departmentId', 'session', 'semester', 'level', 'releasedOnly'));
+    }
 
     /**
      * Display the provisional staff broadsheet including all workflow stages.

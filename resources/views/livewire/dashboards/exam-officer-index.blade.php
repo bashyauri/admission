@@ -240,11 +240,21 @@
                     @endif
                 </div>
                 <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                    <a href="{{ route('exam-officer.broadsheet') }}"
+                       class="w-full inline-flex items-center justify-center text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 py-2 rounded-xl transition border border-slate-200">
+                        Choose Department, Session &amp; Level for SR4
+                    </a>
                     @if($quickReportDeptId)
                         <a href="{{ route('exam-officer.senate-broadsheet', ['department' => $quickReportDeptId, 'session' => str_replace('/', '-', $selectedSession), 'semester' => $selectedSemester]) }}"
                            target="_blank"
                            class="flex-1 inline-flex items-center justify-center text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 py-2 rounded-xl transition">
-                            Semester Broadsheet
+                            Provisional Broadsheet
+                        </a>
+                        <a href="{{ route('exam-officer.senate-broadsheet.final', ['department' => $quickReportDeptId, 'session' => str_replace('/', '-', $selectedSession), 'semester' => $selectedSemester]) }}"
+                           target="_blank"
+                           title="Released results only: official final Senate copy"
+                           class="flex-1 inline-flex items-center justify-center text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 py-2 rounded-xl transition">
+                            Official Final
                         </a>
                         <a href="{{ route('exam-officer.cohort-progression-broadsheet', ['department' => $quickReportDeptId, 'admissionSession' => 'all']) }}"
                            target="_blank"

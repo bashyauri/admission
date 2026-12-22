@@ -205,4 +205,57 @@ class BroadsheetProvisionalCalculationTest extends TestCase
         $this->assertEquals('5.00', $studentRow['cgpa_ls']);
         $this->assertTrue($data['is_provisional']);
     }
+
+    public function test_broadsheet_excludes_students_without_an_exam_score_or_recorded_absence(): void
+    {
+        $course = StudentCourse::create([
+            'code' => 'CSC201',
+            'title' => 'Data Structures',
+            'units' => 4,
+            'student_level_id' => $this->level2->id,
+            'semester' => 1,
+        ]);
+        $departmentCourse = DepartmentCourse::create([
+            'department_id' => $this->department->id,
+            'student_course_id' => $course->id,
+            'semester' => 'first',
+            'units' => 4,
+        ]);
+        $registration = \App\Models\RegisteredCourse::create([
+            'academic_detail_id' => $this->academicDetail->id,
+            'department_course_id' => $departmentCourse->id,
+            'student_level_id' => $this->level2->id,
+            'units' => 4,
+            'academic_session' => '2025/2026',
+        ]);
+
+        Result::create([
+            'user_id' => $this->student->id,
+            'registered_course_id' => $registration->id,
+            'department_course_id' => $departmentCourse->id,
+            'academic_session' => '2025/2026',
+            'semester' => 'first',
+            'status' => 'pending',
+        ]);
+
+        $filters = [
+            'department_id' => $this->department->id,
+            'academic_session' => '2025/2026',
+            'semester' => 'first',
+            'student_level_id' => $this->level2->id,
+            'released_only' => false,
+            'final' => false,
+            'single_semester_only' => true,
+        ];
+
+        $data = $this->reporting->getDepartmentalBroadsheet($filters);
+        $this->assertSame([], $data['students']);
+
+        Result::query()->where('user_id', $this->student->id)->update(['remarks' => 'Absent']);
+
+        $data = $this->reporting->getDepartmentalBroadsheet($filters);
+        $this->assertCount(1, $data['students']);
+        $this->assertSame('UG/2024/001', $data['students'][0]['matric_no']);
+        $this->assertStringContainsString('ABS', implode(' ', $data['students'][0]['course_breakdown_items']));
+    }
 }

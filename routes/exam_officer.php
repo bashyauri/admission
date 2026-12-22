@@ -8,6 +8,7 @@ use App\Http\Livewire\ExamOfficer\ManageCertificates;
 use App\Http\Livewire\ExamOfficer\ManageDisciplinaryActions;
 
 Route::get('/dashboard', ExamOfficerIndex::class)->name('dashboard');
+Route::get('/broadsheet', [\App\Http\Controllers\Report\SenateBroadsheetController::class, 'index'])->name('broadsheet');
 Route::get('/results-review', ExamOfficerResultReview::class)->name('results-review');
 Route::get('/graduation-audit', GraduationAudit::class)->name('graduation-audit');
 Route::get('/disciplinary-actions', ManageDisciplinaryActions::class)->name('disciplinary-actions');
