@@ -1409,10 +1409,10 @@ class CoordinatorResultReview extends Component
     }
 
 
-    public function getExamOfficerApprovedCountProperty(): int
+    public function getExamOfficerReturnedCountProperty(): int
     {
         return collect($this->courseSummaries)
-            ->sum('exam_officer_approved');
+            ->sum('exam_officer_returned');
     }
 
 

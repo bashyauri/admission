@@ -2035,7 +2035,13 @@ Database operations must respect the environment.
 
 ## 23.1 Development and testing databases
 
-For confirmed disposable development/test databases, it may be appropriate to use:
+Never drop, wipe, refresh, reset, or destructively rebuild a database as part of
+testing. Run tests with their configured in-memory/test database only. If existing
+test configuration cannot isolate the test run, stop and report the blocker rather
+than dropping any database.
+
+The following commands are prohibited unless the user explicitly authorizes that
+specific command for a confirmed disposable database:
 
 ```bash
 php artisan migrate:fresh
@@ -2045,11 +2051,12 @@ php artisan migrate:refresh
 php artisan migrate:reset
 ```
 
-These operations are acceptable when:
+Even with explicit authorization, these operations are acceptable only when:
 
 * the database is confirmed disposable
 * the command is being executed against the intended environment
 * the operation is appropriate for the task
+* the user has approved the exact destructive operation
 
 ---
 
@@ -2708,7 +2715,9 @@ Before executing destructive commands:
 4. Confirm that the command is appropriate.
 5. Stop if the environment cannot be established.
 
-Safe operations may be used against confirmed disposable development/test databases:
+Never use the following commands merely to make a test pass, including against
+development/test databases, unless the user explicitly authorizes the exact
+operation for a confirmed disposable database:
 
 ```bash
 php artisan migrate:fresh

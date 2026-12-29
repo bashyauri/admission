@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Livewire\Admin\Settings;
 use App\Http\Livewire\Admin\FubkReport;
 use App\Http\Livewire\Admin\ManageCourseDrops;
+use App\Http\Livewire\Admin\CourseRegistrationLevelCorrections;
 use App\Http\Livewire\Admin\ManageCourseSuccessors;
 use Illuminate\Support\Facades\Route;
 use App\Http\Livewire\Cit\AddMatricNo;
@@ -45,6 +46,7 @@ Route::get('fubk/pdf/queue', [FubkReportPdfJobController::class, 'queue'])->name
 Route::get('fubk/pdf/status/{token}', [FubkReportPdfJobController::class, 'status'])->name('fubk.pdf.status');
 Route::get('fubk/pdf/download/{token}', [FubkReportPdfJobController::class, 'download'])->name('fubk.pdf.download');
 Route::get('manage-course-drops', ManageCourseDrops::class)->name('manage-course-drops');
+Route::get('registration-level-corrections', CourseRegistrationLevelCorrections::class)->name('registration-level-corrections');
 Route::get('course-replacements', ManageCourseSuccessors::class)->name('course-replacements');
 Route::get('settings', Settings::class)->name('settings');
 Route::get('all-applicants', AllApplicants::class)->name('all-applicants');

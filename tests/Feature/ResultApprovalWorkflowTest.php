@@ -191,6 +191,7 @@ class ResultApprovalWorkflowTest extends TestCase
             ->set('selectedSession', '2024-2025')
             ->set('selectedSemester', 'first')
             ->call('selectCourse', $this->departmentCourse->id)
+            ->assertSet('selectedDepartmentCourseId', $this->departmentCourse->id)
             ->assertSee('CSC101')
             ->assertSee('Audu Musa')
             ->call('approveStudentResults')
