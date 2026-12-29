@@ -764,15 +764,15 @@
             id="coordinator-course-results"
             x-ref="coordinatorResults"
             tabindex="-1"
-            class="relative flex h-full w-full max-w-7xl flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl outline-none sm:h-auto sm:max-h-[calc(100vh-2.5rem)] sm:rounded-2xl"
+            class="relative flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl outline-none sm:h-[min(78vh,850px)] sm:min-h-[420px] sm:rounded-2xl"
         >
 
             {{-- Selected Course Header --}}
-            <div class="shrink-0 border-b border-slate-200 px-4 py-5 sm:px-6">
+            <div class="shrink-0 border-b border-slate-200 px-4 py-4 sm:px-5">
 
-                <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
 
-                    <div class="min-w-0 pr-12 lg:pr-0">
+                    <div class="min-w-0 pr-12">
 
                         <div class="mb-2 flex flex-wrap items-center gap-2">
 
@@ -788,7 +788,7 @@
                         </div>
 
 
-                        <h2 id="coordinator-selected-course-title" class="text-lg font-black text-slate-900 sm:text-xl">
+                        <h2 id="coordinator-selected-course-title" class="truncate text-base font-black text-slate-900 sm:text-lg">
                             {{ $this->selectedCourse['course_title'] }}
                         </h2>
 
@@ -801,11 +801,11 @@
                             {{ $totalStudentResults }} result(s)
                         </p>
 
-                        <div class="mt-3">
+                        <div class="mt-2">
                             <a
                                 href="{{ route('coordinator.course-score-sheet', ['departmentCourse' => $this->selectedCourse['department_course_id'], 'session' => str_replace('/', '-', $selectedSession), 'semester' => $selectedSemester, 'level' => $selectedLevelId]) }}"
                                 target="_blank"
-                                class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+                                class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 hover:text-slate-900"
                             >
                                 <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24-1.127.6-2.129 1.748-2.129h8.064c1.148 0 1.988 1.002 1.748 2.129l-.66 3.1A2.25 2.25 0 0115.42 19H8.58a2.25 2.25 0 01-2.2-1.871l-.66-3.1zM6.75 9.75v-.75A2.25 2.25 0 019 6.75h6a2.25 2.25 0 012.25 2.25v.75m-9 0h9" />
@@ -818,11 +818,11 @@
                     {{-- Review Decision --}}
                     @if($this->selectedCourse['submitted'] > 0)
 
-                        <div class="w-full border-t border-slate-100 pt-4 lg:w-auto lg:min-w-[350px] lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0 lg:pr-12">
+                        <div class="w-full border-t border-slate-100 pt-3 lg:w-auto lg:min-w-[300px] lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0 lg:pr-12">
 
                             <div class="flex items-start gap-3">
 
-                                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-sm font-black text-blue-700">
+                                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-black text-blue-700">
                                     {{ $this->selectedCourse['submitted'] }}
                                 </div>
 
@@ -831,19 +831,19 @@
                                         Results awaiting your decision
                                     </p>
 
-                                    <p class="mt-0.5 text-xs leading-5 text-slate-500">
-                                        Forward the submitted batch to the Exam Officer, or return the batch with guidance.
+                                    <p class="mt-0.5 hidden text-[11px] leading-4 text-slate-500 xl:block">
+                                        Forward the batch or return it with guidance.
                                     </p>
                                 </div>
 
                             </div>
 
-                            <div class="mt-3 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                            <div class="mt-2 grid grid-cols-2 gap-2">
 
                             <button
                                 type="button"
                                 wire:click="openApprovalModal"
-                                class="inline-flex w-full items-center justify-center rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-green-700 disabled:opacity-50 sm:w-auto"
+                                class="inline-flex w-full items-center justify-center rounded-lg bg-green-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-green-700 disabled:opacity-50"
                             >
                                 Review & Forward
                             </button>
@@ -852,7 +852,7 @@
                             <button
                                 type="button"
                                 wire:click="openRejectModal"
-                                class="inline-flex w-full items-center justify-center rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 transition hover:bg-red-50 sm:w-auto"
+                                class="inline-flex w-full items-center justify-center rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-50"
                             >
                                 Return to Lecturer
                             </button>
@@ -878,10 +878,10 @@
 
             </div>
 
-            <div class="min-h-0 flex-1 overflow-y-auto">
+            <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
 
             {{-- Search --}}
-            <div class="border-b border-slate-200 bg-slate-50 px-4 py-4 sm:px-6">
+            <div class="border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
 
                 <div>
 
@@ -897,7 +897,7 @@
                                 type="text"
                                 wire:model.live.debounce.400ms="searchQuery"
                                 placeholder="Search name or matric number..."
-                                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pl-10 text-sm outline-none transition focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-500"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 pl-10 text-sm outline-none transition focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-500"
                             >
 
 
@@ -936,39 +936,31 @@
 
                         <tr>
 
-                            <th class="px-5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-slate-500">
-                                #
-                            </th>
-
-                            <th class="px-5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-slate-500">
-                                Course Code
-                            </th>
-
-                            <th class="px-5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-slate-500">
+                            <th class="px-4 py-2.5 text-left text-[10px] font-black uppercase tracking-wide text-slate-500">
                                 Matric No
                             </th>
 
-                            <th class="px-5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-slate-500">
+                            <th class="px-4 py-2.5 text-left text-[10px] font-black uppercase tracking-wide text-slate-500">
                                 Student
                             </th>
 
-                            <th class="px-5 py-3 text-center text-[10px] font-black uppercase tracking-wide text-slate-500">
+                            <th class="px-4 py-2.5 text-center text-[10px] font-black uppercase tracking-wide text-slate-500">
                                 CA
                             </th>
 
-                            <th class="px-5 py-3 text-center text-[10px] font-black uppercase tracking-wide text-slate-500">
+                            <th class="px-4 py-2.5 text-center text-[10px] font-black uppercase tracking-wide text-slate-500">
                                 Exam
                             </th>
 
-                            <th class="px-5 py-3 text-center text-[10px] font-black uppercase tracking-wide text-slate-500">
+                            <th class="px-4 py-2.5 text-center text-[10px] font-black uppercase tracking-wide text-slate-500">
                                 Total
                             </th>
 
-                            <th class="px-5 py-3 text-center text-[10px] font-black uppercase tracking-wide text-slate-500">
+                            <th class="px-4 py-2.5 text-center text-[10px] font-black uppercase tracking-wide text-slate-500">
                                 Grade
                             </th>
 
-                            <th class="px-5 py-3 text-center text-[10px] font-black uppercase tracking-wide text-slate-500">
+                            <th class="px-4 py-2.5 text-center text-[10px] font-black uppercase tracking-wide text-slate-500">
                                 Status
                             </th>
 
@@ -1034,24 +1026,8 @@
                                 class="transition hover:bg-slate-50"
                             >
 
-                                {{-- # --}}
-                                <td class="whitespace-nowrap px-5 py-4 text-xs font-bold text-slate-400">
-                                    {{ $index + 1 }}
-                                </td>
-
-
-                                {{-- Course Code --}}
-                                <td class="whitespace-nowrap px-5 py-4">
-
-                                    <span class="inline-flex items-center rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-black text-white">
-                                        {{ $student['course_code'] }}
-                                    </span>
-
-                                </td>
-
-
                                 {{-- Matric --}}
-                                <td class="whitespace-nowrap px-5 py-4">
+                                <td class="whitespace-nowrap px-4 py-2.5">
 
                                     <span class="text-sm font-bold text-slate-800">
                                         {{ $student['matric_no'] }}
@@ -1061,7 +1037,7 @@
 
 
                                 {{-- Student --}}
-                                <td class="px-5 py-4">
+                                <td class="px-4 py-2.5">
 
                                     <div class="text-sm font-bold text-slate-900">
                                         {{ $student['name'] }}
@@ -1074,19 +1050,19 @@
 
 
                                 {{-- CA --}}
-                                <td class="whitespace-nowrap px-5 py-4 text-center text-sm font-semibold text-slate-700">
+                                <td class="whitespace-nowrap px-4 py-2.5 text-center text-sm font-semibold text-slate-700">
                                     {{ $student['ca_score'] ?? '-' }}
                                 </td>
 
 
                                 {{-- Exam --}}
-                                <td class="whitespace-nowrap px-5 py-4 text-center text-sm font-semibold text-slate-700">
+                                <td class="whitespace-nowrap px-4 py-2.5 text-center text-sm font-semibold text-slate-700">
                                     {{ $student['exam_score'] ?? '-' }}
                                 </td>
 
 
                                 {{-- Total --}}
-                                <td class="whitespace-nowrap px-5 py-4 text-center">
+                                <td class="whitespace-nowrap px-4 py-2.5 text-center">
 
                                     <span class="text-sm font-black text-slate-900">
                                         {{ $student['total_score'] ?? '-' }}
@@ -1096,7 +1072,7 @@
 
 
                                 {{-- Grade --}}
-                                <td class="whitespace-nowrap px-5 py-4 text-center">
+                                <td class="whitespace-nowrap px-4 py-2.5 text-center">
 
                                     <span class="inline-flex min-w-[36px] items-center justify-center rounded-lg bg-slate-100 px-2 py-1 text-sm font-black text-slate-800">
                                         {{ $student['grade'] }}
@@ -1106,7 +1082,7 @@
 
 
                                 {{-- Status --}}
-                                <td class="whitespace-nowrap px-5 py-4 text-center">
+                                <td class="whitespace-nowrap px-4 py-2.5 text-center">
 
                                     <span class="inline-flex items-center rounded-lg border px-2.5 py-1 text-[10px] font-extrabold {{ $studentStatusClasses }}">
                                         {{ $studentStatusLabel }}
@@ -1120,7 +1096,7 @@
 
                             <tr>
 
-                                <td colspan="9" class="px-6 py-14 text-center">
+                                <td colspan="7" class="px-6 py-10 text-center">
 
                                     <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
 
@@ -1226,12 +1202,7 @@
 
                             <div class="min-w-0">
 
-                                <p class="text-[10px] font-bold text-slate-400">
-                                    #{{ $index + 1 }}
-                                </p>
-
-
-                                <h3 class="mt-0.5 text-sm font-black text-slate-900">
+                                <h3 class="text-sm font-black text-slate-900">
                                     {{ $student['name'] }}
                                 </h3>
                                 @if(!empty($student['institutional_status']))
@@ -1244,10 +1215,6 @@
                                 </p>
 
 
-                                <span class="mt-2 inline-flex rounded-lg bg-slate-900 px-2.5 py-1 text-[10px] font-black text-white">
-                                    {{ $student['course_code'] }}
-                                </span>
-
                             </div>
 
 
@@ -1258,9 +1225,9 @@
                         </div>
 
 
-                        <div class="mt-4 grid grid-cols-4 gap-2">
+                        <div class="mt-3 grid grid-cols-4 gap-2">
 
-                            <div class="rounded-xl bg-slate-50 p-2.5 text-center">
+                            <div class="rounded-lg bg-slate-50 p-2 text-center">
 
                                 <p class="text-[9px] font-bold uppercase text-slate-400">
                                     CA
@@ -1273,7 +1240,7 @@
                             </div>
 
 
-                            <div class="rounded-xl bg-slate-50 p-2.5 text-center">
+                            <div class="rounded-lg bg-slate-50 p-2 text-center">
 
                                 <p class="text-[9px] font-bold uppercase text-slate-400">
                                     Exam
@@ -1286,7 +1253,7 @@
                             </div>
 
 
-                            <div class="rounded-xl bg-slate-50 p-2.5 text-center">
+                            <div class="rounded-lg bg-slate-50 p-2 text-center">
 
                                 <p class="text-[9px] font-bold uppercase text-slate-400">
                                     Total
@@ -1299,7 +1266,7 @@
                             </div>
 
 
-                            <div class="rounded-xl bg-fuchsia-50 p-2.5 text-center">
+                            <div class="rounded-lg bg-fuchsia-50 p-2 text-center">
 
                                 <p class="text-[9px] font-bold uppercase text-fuchsia-500">
                                     Grade
